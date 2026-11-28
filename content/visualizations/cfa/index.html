@@ -193,6 +193,69 @@ summary: "Explore how a two-factor CFA model constrains the covariance structure
     min-width: 280px;
   }
 
+  /* Key-value readout rows under a chart (Sections 8 and 11) */
+  .readout-rows {
+    width: 280px; /* matches the scatterplot SVG */
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 0.78em;
+  }
+  .readout-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .readout-row:last-child {
+    border-bottom: none;
+  }
+  .readout-label {
+    color: var(--text-dim);
+  }
+  .readout-val {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Section 11: Heywood map legend and single-sample panel */
+  .hw-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    max-width: 300px;
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 0.72em;
+    color: var(--text-dim);
+  }
+  .hw-legend span {
+    white-space: nowrap;
+  }
+  .hw-swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .hw-sample-head {
+    font-family: var(--mono);
+    font-size: 0.78em;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+  .hw-sample-head .readout-val {
+    margin-right: 10px;
+  }
+  .hw-caption {
+    max-width: 300px;
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 0.72em;
+    color: var(--text-dim);
+  }
+
 </style>
 
 <div class="container">
@@ -424,7 +487,7 @@ x₆     ·     ·     ·     ·     ·   .640</pre></span></span></span></div>
     </div>
 
     <div class="note caveat">
-      The <span class="m">N</span> slider re-scales the indices without redrawing the data — the observed matrix stays the one sample of 500 that this page loaded with. So at <span class="m">N</span> = 5000 you are reading the fit statistics this residual matrix <em>would</em> produce in a sample that large, not statistics from a sample actually drawn. That is exactly what makes the point about <span class="m">χ²</span>: nothing about the misfit changed, only the sample size multiplying it. The same slider drives the fit statistics in Sections 7 and 11, and sets how many people are plotted in Section 8.
+      The <span class="m">N</span> slider re-scales the indices without redrawing the data — the observed matrix stays the one sample of 500 that this page loaded with. So at <span class="m">N</span> = 5000 you are reading the fit statistics this residual matrix <em>would</em> produce in a sample that large, not statistics from a sample actually drawn. That is exactly what makes the point about <span class="m">χ²</span>: nothing about the misfit changed, only the sample size multiplying it. The same slider drives the fit statistics in Sections 7 and 12, and sets how many people are plotted in Section 8.
     </div>
   </div>
 
@@ -484,6 +547,7 @@ x₆     ·     ·     ·     ·     ·   .640</pre></span></span></span></div>
     <h2>What misspecification does to factor scores<button class="info-btn" onclick="showInfo('sec8')">?</button></h2>
     <p>The preceding sections focused on reproducing correlations and diagnosing model fit. But in practice, we usually want <em>factor scores</em> — estimated latent variable values for each person. These scores are computed from the model parameters. If the parameters are wrong, the scores are wrong.</p>
     <p>Below, <span class="m" id="s8-n-count">500</span> simulated individuals are drawn from the true model — the N slider decides how many of a 5,000-person pool get plotted. Each scatterplot puts a person's factor score computed with the <em>true</em> parameters on the horizontal axis against the same person's score computed with whatever the sliders are currently set to on the vertical axis. Both are estimates from the same six item responses; only the parameters used to weight those responses differ. When the sliders match the true values, the dots fall on the diagonal. As you introduce misspecification, the cloud disperses.</p>
+    <p>A correlation summarizes that cloud in one number, and it is easy to read .90 as "practically the same scores." The readouts under each plot translate it into consequences for individual people, the way two scoring methods (a sum score and a weighted factor score, say) are compared in practice. Both sets of scores are standardized first, so the readouts ignore differences in scale and ask only whether the two scores put people in the same place: how many land in the same quintile, how closely the two quintile placements agree once near misses get partial credit (a weighted <span class="m">κ</span>), how many have scores more than half a standard deviation apart, and, of the people in the top or bottom 10% by the current-slider scores, how many are also there by the true-parameter scores.</p>
 
     <div class="viz-box wide">
       <div style="display:flex;gap:28px;flex-wrap:wrap;">
@@ -524,19 +588,22 @@ x₆     ·     ·     ·     ·     ·   .640</pre></span></span></span></div>
           <div class="viz-col">
             <div class="viz-title">Factor 1 Scores</div>
             <div id="scatter-f1" class="heatmap-container"></div>
-            <div id="scatter-f1-stats" style="font-family:var(--mono);font-size:0.82em;color:var(--text-dim);margin-top:6px;"></div>
+            <div id="scatter-f1-stats" class="readout-rows"></div>
           </div>
           <div class="viz-col">
             <div class="viz-title">Factor 2 Scores</div>
             <div id="scatter-f2" class="heatmap-container"></div>
-            <div id="scatter-f2-stats" style="font-family:var(--mono);font-size:0.82em;color:var(--text-dim);margin-top:6px;"></div>
+            <div id="scatter-f2-stats" class="readout-rows"></div>
           </div>
         </div>
       </div>
     </div>
 
     <div class="note">
-      <strong>Try it:</strong> Click "Fit the Model" first — the dots should cluster tightly around the diagonal, <span class="m">r</span> ≈ .99 on both plots. Now drag <span class="m">λ₁</span> to its maximum: F1 disperses to about .89 while F2 barely moves (still ≈ .99). At the fitted <span class="m">φ</span> ≈ .35 the factors are nearly independent, so an error in one block stays in that block. Now fit again, raise <span class="m">φ</span> to its maximum, and repeat the same drag: this time F2 falls with it, from about .91 to about .73. Misspecification propagates through the factor correlation, but only in proportion to how large that correlation is.
+      <strong>Try it:</strong> Click "Fit the Model" first — the dots should cluster tightly around the diagonal, <span class="m">r</span> ≈ .99 on both plots. Now drag <span class="m">λ₁</span> to its maximum: F1 disperses to about .89 while F2 barely moves (still ≈ .99). Check the F1 readout: at <span class="m">r</span> ≈ .89, roughly 3 in 10 people differ by more than half an SD, only about 55% stay in the same quintile, and about a third of the current-slider top 10% are not in the true top 10%. At the fitted <span class="m">φ</span> ≈ .35 the factors are nearly independent, so an error in one block stays in that block. Now fit again, raise <span class="m">φ</span> to its maximum, and repeat the same drag: this time F2 falls with it, from about .91 to about .73, at which point about half the sample differs by more than half an SD. Misspecification propagates through the factor correlation, but only in proportion to how large that correlation is.
+    </div>
+    <div class="note warn">
+      <strong>Take-home:</strong> A correlation that sounds high can still move many people. For group-level uses, such as correlating scores with an outcome, a correlation of .89 between two scorings is often tolerable. For decisions about individuals, such as selecting the top 10% for follow-up, it means about a third of the people selected would change.
     </div>
     <div class="note warn">
       <strong>Note:</strong> These are <em>regression factor scores</em> (W = ΦΛ′Σ⁻¹), the most common method. They are not the only method — Bartlett scores and others exist and would show somewhat different sensitivity patterns. The key lesson is general: wrong parameters yield wrong scores.
@@ -609,10 +676,92 @@ x₆     ·     ·     ·     ·     ·   .640</pre></span></span></span></div>
     </div>
   </div>
 
-  <!-- SECTION 11: Model Comparison -->
+  <!-- SECTION 11: Heywood Cases -->
   <div class="section" id="sec11">
     <div class="section-label">Section 11</div>
-    <h2>Comparing models<button class="info-btn" onclick="showInfo('sec11')">?</button></h2>
+    <h2>Heywood cases: impossible estimates<button class="info-btn" onclick="showInfo('sec11')">?</button></h2>
+    <p>In the standardized solution a loading is the correlation between an item and the factor, so it cannot exceed 1, and the uniqueness <span class="m">θ = 1 − λ²</span> is a variance, so it cannot be negative. Estimation software nevertheless reports values like \(\hat\lambda = 1.04\) and \(\hat\theta = -0.08\) surprisingly often. Such a solution is called a <em>Heywood case</em>, after H. B. Heywood, who described it in 1931. Software flags it with a warning about negative variances, and the question is always the same: is it bad luck or a bad model?</p>
+    <p>To see where Heywood cases come from, this section uses its own small model: one factor and three items, with sliders separate from the rest of the page. With three items the model is <em>just-identified</em> (three correlations, three loadings), so the estimates have a closed form. Path tracing gives <span class="m">r₁₂ = λ₁λ₂</span>, <span class="m">r₁₃ = λ₁λ₃</span> and <span class="m">r₂₃ = λ₂λ₃</span>, and solving for item 1 gives</p>
+    <div class="equation">\(\hat\lambda_1^2 = \dfrac{r_{12}\, r_{13}}{r_{23}}\)</div>
+    <p>Item 1 is therefore a Heywood case whenever <span class="m">r₁₂ · r₁₃ &gt; r₂₃</span>: whenever it correlates more strongly with the other two items than their correlation with each other can account for. The map plots 1,000 samples of size <span class="m">N</span>, drawn from the true model, at their values of <span class="m">r₂₃</span> and <span class="m">r₁₂ · r₁₃</span>. Every line through the origin is one value of \(\hat\lambda_1\), the diagonal is \(\hat\lambda_1 = 1\), and every sample above it has \(\hat\theta_1 &lt; 0\). The orange slider adds a residual correlation between <span class="m">x₁</span> and <span class="m">x₂</span> (two items sharing a phrase, say) that the one-factor model does not include.</p>
+
+    <div class="viz-box wide">
+      <div style="margin-bottom:20px;">
+        <div class="slider-group-title">Scenario</div>
+        <div class="btn-row" id="hw-scenario-buttons">
+          <button class="btn scenario-btn" data-hw="highLoading" onclick="hwApplyScenario('highLoading')">High Loading</button>
+          <button class="btn scenario-btn" data-hw="weakPartners" onclick="hwApplyScenario('weakPartners')">Weak Partners</button>
+          <button class="btn scenario-btn" data-hw="misspecified" onclick="hwApplyScenario('misspecified')">Misspecified</button>
+          <button class="btn scenario-btn" data-hw="wellBehaved" onclick="hwApplyScenario('wellBehaved')">Well-Behaved</button>
+        </div>
+        <div id="hw-scenario-description" style="font-family:var(--mono);font-size:0.82em;color:var(--text-dim);margin-top:10px;min-height:2.8em;"></div>
+      </div>
+
+      <div style="display:flex;gap:28px;flex-wrap:wrap;">
+        <div style="flex:0 0 220px;">
+          <div class="slider-group">
+            <div class="slider-group-title">True Loadings</div>
+            <div id="hw-sliders-lambda"></div>
+          </div>
+          <div class="slider-group">
+            <div class="slider-group-title">Residual Correlation x₁–x₂</div>
+            <div class="slider-row">
+              <span class="slider-label">ρ</span>
+              <input type="range" class="orange-slider" min="0" max="0.8" step="0.01" value="0"
+                id="hw-sl-rho" oninput="onHeywoodSlider()">
+              <span class="slider-val" id="hw-sv-rho" style="color:var(--orange);">0.00</span>
+            </div>
+          </div>
+          <div class="slider-group">
+            <div class="slider-group-title">Sample Size</div>
+            <div class="slider-row">
+              <span class="slider-label">N</span>
+              <input type="range" min="0" max="1000" step="1" value="235"
+                id="hw-sl-n" oninput="onHeywoodSlider()">
+              <span class="slider-val" id="hw-sv-n" style="width:52px;">100</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="flex:1;display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start;">
+          <div class="viz-col">
+            <div class="viz-title">1,000 Samples</div>
+            <div id="hw-map" class="heatmap-container"></div>
+            <div class="hw-legend">
+              <span><span class="hw-swatch" style="background:var(--teal);"></span>proper</span>
+              <span><span class="hw-swatch" style="background:var(--red);"></span>\(\hat\theta_1 &lt; 0\)</span>
+              <span><span class="hw-swatch" style="background:var(--orange);"></span>\(\hat\theta_2\) or \(\hat\theta_3 &lt; 0\)</span>
+              <span><span class="hw-swatch" style="background:var(--text-dim);"></span>no solution</span>
+              <span>◇ population</span>
+              <span>○ sample shown right</span>
+            </div>
+            <div id="hw-stats" class="readout-rows" style="width:300px;"></div>
+          </div>
+          <div class="viz-col">
+            <div class="viz-title">One Sample's Estimates</div>
+            <div id="hw-sample"></div>
+            <div class="hw-caption" id="hw-caption">Teal: variance explained by the factor <span style="white-space:nowrap;">(\(\hat\lambda^2\))</span>. Grey: uniqueness <span style="white-space:nowrap;">(\(\hat\theta\))</span>. Red: explained variance beyond the item's total of 1, which forces \(\hat\theta\) below zero.</div>
+            <div class="btn-row">
+              <button class="btn" onclick="hwPickSample(false)">Another Sample</button>
+              <button class="btn btn-orange" id="hw-btn-heywood" onclick="hwPickSample(true)">Show a Heywood Case</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Try it:</strong> The section opens on High Loading. The model is exactly right, yet at <span class="m">N</span> = 100 about a third of the samples land above the line. Drag <span class="m">N</span> up and the cloud tightens around the population point (◇): about 18% Heywood cases at <span class="m">N</span> = 500, 10% at 1,000, almost none at 5,000. Now click Misspecified. At <span class="m">N</span> = 100 the rate is higher, about 64%, and dragging <span class="m">N</span> up makes it worse rather than better: about 87% at 1,000 and 99% at 5,000. More data still tightens the cloud, but around a population point that is itself above the line. Weak Partners shows a third route: <span class="m">r₂₃</span> sits near zero, where all the \(\hat\lambda_1\) lines meet, so small sampling errors swing \(\hat\lambda_1\) wildly, and in about one sample in five <span class="m">r₂₃</span> even changes sign, leaving no one-factor solution at all. Finally, Well-Behaved is clean at <span class="m">N</span> = 200, but drag <span class="m">N</span> down to 30 and about one sample in ten turns improper.
+    </div>
+    <div class="note warn">
+      <strong>Take-home:</strong> A Heywood case is a symptom, not a diagnosis. When it comes from sampling error, the negative uniqueness is small, usually within sampling error of zero, and it fades as <span class="m">N</span> grows; fixing that variance at zero is a defensible patch. When it comes from misspecification, more data makes it more certain, not less, and fixing the variance only hides the problem. Fit indices cannot tell the two apart here: with three items the model is just-identified, so it reproduces every sample perfectly (<span class="m">χ²</span> = 0, df = 0), and the Heywood case is the only visible sign that something is wrong.
+    </div>
+  </div>
+
+  <!-- SECTION 12: Model Comparison -->
+  <div class="section" id="sec12">
+    <div class="section-label">Section 12</div>
+    <h2>Comparing models<button class="info-btn" onclick="showInfo('sec12')">?</button></h2>
     <p>A natural question: how do we know two factors are needed? Maybe one factor is enough. Below, both models are fitted to the same observed data. The 1-factor model forces all 6 items onto a single factor. Compare the residual matrices — the 1-factor model can't hold two clusters at once, so it fits one block and leaves large positive residuals inside the other.</p>
 
     <div class="viz-box wide">
@@ -1437,7 +1586,7 @@ function onSampleNSlider(val) {
     const miIndices = computeModificationIndices(misspecFittedLambda, misspecFittedPhi, S_MISSPEC);
     renderModificationIndices(miIndices);
   }
-  // Section 11's chi-square, AIC and BIC scale with N too — keep them in step
+  // Section 12's chi-square, AIC and BIC scale with N too — keep them in step
   // with Section 6 rather than pinned at the sample's own N.
   renderModelComparison();
 }
@@ -1524,6 +1673,78 @@ function pearsonR(a, b) {
   return den < 1e-12 ? 0 : num / den;
 }
 
+// Standardize to mean 0, SD 1 (n − 1 denominator, as R's scale()).
+// Returns null for a constant vector.
+function standardize(a) {
+  const n = a.length;
+  const mean = a.reduce((s, v) => s + v, 0) / n;
+  const sd = Math.sqrt(a.reduce((s, v) => s + (v - mean) * (v - mean), 0) / (n - 1));
+  return sd < 1e-12 ? null : a.map(v => (v - mean) / sd);
+}
+
+// Sample quantile of a sorted array, R's default (type 7) definition
+function quantile7(sorted, p) {
+  const h = (sorted.length - 1) * p;
+  const lo = Math.floor(h);
+  const hi = Math.min(lo + 1, sorted.length - 1);
+  return sorted[lo] + (h - lo) * (sorted[hi] - sorted[lo]);
+}
+
+// Individual-level agreement between two scorings of the same people, as in a
+// scoring-method comparison: both score sets standardized, then quintile
+// agreement, quadratically weighted kappa on the quintiles, share differing by
+// more than 0.5 SD, and top/bottom-decile overlap. Quintile bins are
+// right-closed, matching R's cut(x, quantile(x, ...), include.lowest = TRUE).
+// Decile overlap conditions on `est`: of those in its top (bottom) 10%, the
+// share also in the top (bottom) 10% of `ref`.
+function agreementStats(ref, est) {
+  const zRef = standardize(ref), zEst = standardize(est);
+  if (!zRef || !zEst) return null;
+  const n = zRef.length;
+  const sRef = [...zRef].sort((a, b) => a - b);
+  const sEst = [...zEst].sort((a, b) => a - b);
+
+  const cutsRef = [0.2, 0.4, 0.6, 0.8].map(p => quantile7(sRef, p));
+  const cutsEst = [0.2, 0.4, 0.6, 0.8].map(p => quantile7(sEst, p));
+  const bin = (v, cuts) => cuts.filter(c => v > c).length; // 0..4
+  const O = matCreate(5, 5);
+  let same = 0, bigDiff = 0;
+  for (let i = 0; i < n; i++) {
+    const a = bin(zRef[i], cutsRef), b = bin(zEst[i], cutsEst);
+    O[a][b]++;
+    if (a === b) same++;
+    if (Math.abs(zRef[i] - zEst[i]) > 0.5) bigDiff++;
+  }
+
+  // Weighted kappa with quadratic disagreement weights (i − j)²:
+  // 1 − Σ w·observed / Σ w·expected-by-chance
+  const rowM = O.map(row => row.reduce((s, v) => s + v, 0));
+  const colM = O[0].map((_, j) => O.reduce((s, row) => s + row[j], 0));
+  let obsW = 0, expW = 0;
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 5; j++) {
+      const w = (i - j) * (i - j);
+      obsW += w * O[i][j];
+      expW += w * rowM[i] * colM[j] / n;
+    }
+
+  const topRef = quantile7(sRef, 0.9), topEst = quantile7(sEst, 0.9);
+  const botRef = quantile7(sRef, 0.1), botEst = quantile7(sEst, 0.1);
+  let nTop = 0, hitTop = 0, nBot = 0, hitBot = 0;
+  for (let i = 0; i < n; i++) {
+    if (zEst[i] >= topEst) { nTop++; if (zRef[i] >= topRef) hitTop++; }
+    if (zEst[i] <= botEst) { nBot++; if (zRef[i] <= botRef) hitBot++; }
+  }
+
+  return {
+    sameQuintile: same / n,
+    kappaW: expW > 0 ? 1 - obsW / expW : 1,
+    diffHalfSD: bigDiff / n,
+    top10: nTop ? hitTop / nTop : NaN,
+    bot10: nBot ? hitBot / nBot : NaN
+  };
+}
+
 // Full pool of simulated observations for factor score scatterplots.
 // S_OBS is computed from the first SAMPLE_N; scatterplots show first currentN.
 const SIM_DATA = SIM_RAW_DATA;
@@ -1600,7 +1821,19 @@ function renderScatterplot(containerId, statsId, trueScores, estScores, factorId
 
   // Stats
   const rColor = rAbs > 0.95 ? 'var(--teal)' : rAbs > 0.80 ? 'var(--orange)' : 'var(--red)';
-  statsEl.innerHTML = `r = <span style="color:${rColor};font-weight:600;">${r.toFixed(3)}</span>`;
+  const ag = agreementStats(trueF, estF);
+  const pct = v => (ag && isFinite(v)) ? Math.round(100 * v) + '%' : '—';
+  const rows = [
+    ['r', `<span style="color:${rColor};">${r.toFixed(3)}</span>`],
+    ['Same quintile', pct(ag && ag.sameQuintile)],
+    ['Weighted κ (quintiles)', ag ? ag.kappaW.toFixed(2) : '—'],
+    ['Differ by > 0.5 SD', pct(ag && ag.diffHalfSD)],
+    ['Top 10% agreement', pct(ag && ag.top10)],
+    ['Bottom 10% agreement', pct(ag && ag.bot10)]
+  ];
+  statsEl.innerHTML = rows.map(([label, val]) =>
+    `<div class="readout-row"><span class="readout-label">${label}</span><span class="readout-val">${val}</span></div>`
+  ).join('');
 }
 
 function updateScatterplots() {
@@ -1881,7 +2114,7 @@ function switchScenario(key) {
   currentScenarioKey = key;
 
   // Update button states
-  document.querySelectorAll('.scenario-btn').forEach(btn => {
+  document.querySelectorAll('#scenario-buttons .scenario-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.scenario === key);
   });
 
@@ -2073,7 +2306,347 @@ function drawSamplingDemo() {
 }
 
 // =============================================================
-// SECTION 11: MODEL COMPARISON (1-FACTOR vs 2-FACTOR)
+// SECTION 11: HEYWOOD CASES (1 factor, 3 items)
+// =============================================================
+// A separate, standardized one-factor model with three items. It is
+// just-identified, so the ML estimates are closed-form and reproduce the
+// sample correlations exactly:
+//   λ̂₁² = r₁₂r₁₃/r₂₃,  λ̂₂² = r₁₂r₂₃/r₁₃,  λ̂₃² = r₁₃r₂₃/r₁₂,  θ̂ᵢ = 1 − λ̂ᵢ²
+// Nothing is bounded, so negative variances come through the way lavaan's
+// default (unbounded) estimation reports them. Since λ̂₁²λ̂₂² = r₁₂² < 1 (and
+// likewise for the other pairs), at most one item can be improper per sample.
+
+const HW_SAMPLES = 1000;
+const HW_N_MIN = 30, HW_N_MAX = 5000;
+const HW_SCENARIOS = {
+  highLoading:  { lam: [0.95, 0.60, 0.50], rho: 0,   n: 100,
+    desc: 'The model is exactly right. Item 1 is nearly perfect (λ₁ = .95), so its true uniqueness is only .10, close to the boundary.' },
+  weakPartners: { lam: [0.80, 0.30, 0.30], rho: 0,   n: 100,
+    desc: 'The model is exactly right, but items 2 and 3 are weak (λ = .30) and correlate only .09 with each other: a small, noisy denominator.' },
+  misspecified: { lam: [0.90, 0.60, 0.50], rho: 0.5, n: 100,
+    desc: 'Items 1 and 2 share a residual correlation of .50 that the one-factor model leaves out. Item 1\'s true uniqueness is .19, but the estimate converges on −.07.' },
+  wellBehaved:  { lam: [0.70, 0.70, 0.70], rho: 0,   n: 200,
+    desc: 'Three solid items (λ = .70 each). Every true uniqueness is .51, far from zero.' }
+};
+const HW_COLORS = { ok: 'var(--teal)', hw1: 'var(--red)', hwOther: 'var(--orange)', none: 'var(--text-dim)' };
+
+let hw = { lam: [...HW_SCENARIOS.highLoading.lam], rho: 0, n: 100, pick: 0 };
+let hwResults = []; // per sample: { r: [r12, r13, r23], est, cls }
+
+// Six fixed standard-normal draws per sample, reused on every redraw (common
+// random numbers): dragging a slider moves each sample smoothly instead of
+// reshuffling the whole cloud.
+const HW_DRAWS = Array.from({length: HW_SAMPLES}, () => Array.from({length: 6}, randn));
+
+// χ²(k) variate from a standard-normal draw z (Wilson–Hilferty). Very accurate
+// at the degrees of freedom used here (k ≥ 27).
+function chiSqWH(k, z) {
+  const a = 2 / (9 * k);
+  return k * Math.pow(Math.max(0, 1 - a + z * Math.sqrt(a)), 3);
+}
+
+// Population correlations: one factor plus a residual correlation rho between
+// items 1 and 2 (the misspecification the fitted model leaves out)
+function hwPopulation(lam, rho) {
+  const th = lam.map(l => 1 - l * l);
+  const r12 = lam[0] * lam[1] + rho * Math.sqrt(th[0] * th[1]);
+  const r13 = lam[0] * lam[2], r23 = lam[1] * lam[2];
+  return [[1, r12, r13], [r12, 1, r23], [r13, r23, 1]];
+}
+
+// One sample's correlations [r12, r13, r23]. For normal data (n − 1)S is
+// Wishart(Σ, n − 1), drawn here by the Bartlett decomposition
+// (n − 1)S = (LB)(LB)′, with Σ = LL′ and B lower-triangular, B_ii² ~ χ²(n − i)
+// and N(0, 1) below the diagonal. Same distribution as the correlations of n
+// simulated responses, at a fraction of the cost.
+function hwSampleCorr(Lc, n, d) {
+  const B = [[Math.sqrt(chiSqWH(n - 1, d[0])), 0, 0],
+             [d[3], Math.sqrt(chiSqWH(n - 2, d[1])), 0],
+             [d[4], d[5], Math.sqrt(chiSqWH(n - 3, d[2]))]];
+  const LB = matMul(Lc, B);
+  const A = matMul(LB, matTranspose(LB));
+  return [A[0][1] / Math.sqrt(A[0][0] * A[1][1]),
+          A[0][2] / Math.sqrt(A[0][0] * A[2][2]),
+          A[1][2] / Math.sqrt(A[1][1] * A[2][2])];
+}
+
+// Closed-form estimates; null when r12·r13·r23 ≤ 0, because then no set of
+// loadings reproduces the signs of all three correlations
+function hwEstimate(r) {
+  const [r12, r13, r23] = r;
+  if (r12 * r13 * r23 <= 0) return null;
+  const lam2 = [r12 * r13 / r23, r12 * r23 / r13, r13 * r23 / r12];
+  return { lam2, theta: lam2.map(v => 1 - v) };
+}
+
+function hwClassify(est) {
+  if (!est) return 'none';
+  if (est.theta[0] < 0) return 'hw1';
+  return (est.theta[1] < 0 || est.theta[2] < 0) ? 'hwOther' : 'ok';
+}
+
+// Log-scale N slider (0–1000 → 30–5000), rounded to readable values
+function hwSliderToN(v) {
+  const n = HW_N_MIN * Math.pow(HW_N_MAX / HW_N_MIN, v / 1000);
+  const step = n < 100 ? 5 : n < 1000 ? 10 : 50;
+  return Math.round(n / step) * step;
+}
+function hwNToSlider(n) {
+  return Math.round(1000 * Math.log(n / HW_N_MIN) / Math.log(HW_N_MAX / HW_N_MIN));
+}
+
+// Hatted symbol (λ̂, θ̂) for SVG text. A combining hat lands beside a Greek
+// letter in the mono font, so the circumflex is drawn as its own glyph:
+// stepped back one character width, raised over the letter, then the rest of
+// the label continues on the baseline.
+function svgHat(sym, rest, fs) {
+  const adv = 0.6 * fs, rise = 0.22 * fs; // monospace advance width
+  return `${sym}<tspan dx="${-adv}" dy="${-rise}">ˆ</tspan><tspan dy="${rise}">${rest}</tspan>`;
+}
+
+// Signed two-decimal number with a true minus sign
+function hwFmt(v) {
+  return (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+}
+
+function createHeywoodSliders() {
+  document.getElementById('hw-sliders-lambda').innerHTML = [0, 1, 2].map(i => `
+    <div class="slider-row">
+      <span class="slider-label">λ${i+1}</span>
+      <input type="range" min="0.10" max="0.97" step="0.01" value="${hw.lam[i]}"
+        id="hw-sl-l${i}" oninput="onHeywoodSlider()">
+      <span class="slider-val" id="hw-sv-l${i}">${hw.lam[i].toFixed(2)}</span>
+    </div>`).join('');
+}
+
+function onHeywoodSlider() {
+  hw.lam = [0, 1, 2].map(i => parseFloat(document.getElementById('hw-sl-l' + i).value));
+  hw.rho = parseFloat(document.getElementById('hw-sl-rho').value);
+  hw.n = hwSliderToN(parseInt(document.getElementById('hw-sl-n').value, 10));
+  hwSetScenario(null);
+  updateHeywood();
+}
+
+function hwApplyScenario(key) {
+  const s = HW_SCENARIOS[key];
+  hw.lam = [...s.lam];
+  hw.rho = s.rho;
+  hw.n = s.n;
+  hw.lam.forEach((l, i) => { document.getElementById('hw-sl-l' + i).value = l; });
+  document.getElementById('hw-sl-rho').value = s.rho;
+  document.getElementById('hw-sl-n').value = hwNToSlider(s.n);
+  hwSetScenario(key);
+  updateHeywood();
+}
+
+function hwSetScenario(key) {
+  document.querySelectorAll('#hw-scenario-buttons .scenario-btn').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.hw === key));
+  document.getElementById('hw-scenario-description').textContent =
+    key ? HW_SCENARIOS[key].desc : 'Custom settings.';
+}
+
+function isHeywood(s) {
+  return s.cls === 'hw1' || s.cls === 'hwOther';
+}
+
+// Jump to another sample (optionally an improper one) for the bars panel
+function hwPickSample(heywoodOnly) {
+  const pool = [];
+  hwResults.forEach((s, i) => {
+    if (i !== hw.pick && (!heywoodOnly || isHeywood(s))) pool.push(i);
+  });
+  if (!pool.length) return;
+  hw.pick = pool[Math.floor(Math.random() * pool.length)];
+  updateHeywood();
+}
+
+function updateHeywood() {
+  hw.lam.forEach((l, i) => { document.getElementById('hw-sv-l' + i).textContent = l.toFixed(2); });
+  document.getElementById('hw-sv-rho').textContent = hw.rho.toFixed(2);
+  document.getElementById('hw-sv-n').textContent = hw.n;
+
+  const P = hwPopulation(hw.lam, hw.rho);
+  const Lc = cholesky(P);
+  hwResults = HW_DRAWS.map(d => {
+    const r = hwSampleCorr(Lc, hw.n, d);
+    const est = hwEstimate(r);
+    return { r, est, cls: hwClassify(est) };
+  });
+  const popR = [P[0][1], P[0][2], P[1][2]];
+  renderHeywoodMap(popR);
+  renderHeywoodStats(hwEstimate(popR));
+  renderHeywoodSample();
+}
+
+// Map of samples at (r23, r12·r13). Item 1's estimate is λ̂₁² = y/x, so every
+// line through the origin is one value of λ̂₁ and the diagonal is λ̂₁ = 1.
+function renderHeywoodMap(popR) {
+  const w = 300, h = 300, padL = 40, padR = 10, padT = 10, padB = 36;
+  const lo = -0.2, hi = 1;
+  const pw = w - padL - padR, ph = h - padT - padB;
+  const sx = v => padL + (v - lo) / (hi - lo) * pw;
+  const sy = v => padT + ph - (v - lo) / (hi - lo) * ph;
+  const inside = (x, y) => x >= lo && x <= hi && y >= lo && y <= hi;
+  const mono = 'font-family="var(--mono)"';
+
+  let svg = `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="var(--bg-elevated)" rx="2"/>`;
+
+  // No exact solution where r12·r13 and r23 have opposite signs (grey)
+  svg += `<rect x="${sx(lo)}" y="${sy(hi)}" width="${sx(0) - sx(lo)}" height="${sy(0) - sy(hi)}" fill="var(--text-dim)" opacity="0.15"/>`;
+  svg += `<rect x="${sx(0)}" y="${sy(0)}" width="${sx(hi) - sx(0)}" height="${sy(lo) - sy(0)}" fill="var(--text-dim)" opacity="0.15"/>`;
+  // θ̂₁ < 0 where |r12·r13| > |r23| with matching signs (red)
+  svg += `<polygon points="${sx(0)},${sy(0)} ${sx(hi)},${sy(hi)} ${sx(0)},${sy(hi)}" fill="var(--red)" opacity="0.13"/>`;
+  svg += `<polygon points="${sx(0)},${sy(0)} ${sx(lo)},${sy(lo)} ${sx(0)},${sy(lo)}" fill="var(--red)" opacity="0.13"/>`;
+
+  // Axes through zero
+  svg += `<line x1="${sx(lo)}" y1="${sy(0)}" x2="${sx(hi)}" y2="${sy(0)}" stroke="var(--border)" stroke-width="1"/>`;
+  svg += `<line x1="${sx(0)}" y1="${sy(lo)}" x2="${sx(0)}" y2="${sy(hi)}" stroke="var(--border)" stroke-width="1"/>`;
+
+  // Iso-loading lines r12·r13 = λ̂₁² · r23
+  // Labels sit along their lines, near the right edge where the lines are
+  // furthest apart
+  [0.5, 0.7, 0.9].forEach(l => {
+    const c = l * l, lx = 0.85;
+    const ang = Math.atan2(sy(c) - sy(0), sx(1) - sx(0)) * 180 / Math.PI;
+    const tx = sx(lx), ty = sy(c * lx) - 4;
+    svg += `<line x1="${sx(lo)}" y1="${sy(c * lo)}" x2="${sx(hi)}" y2="${sy(c * hi)}" stroke="var(--text-dim)" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/>`;
+    svg += `<text x="${tx}" y="${ty}" text-anchor="middle" ${mono} font-size="9" fill="var(--text-dim)"
+      transform="rotate(${ang.toFixed(1)}, ${tx}, ${ty})">${svgHat('λ', '₁ = ' + l.toFixed(1).slice(1), 9)}</text>`;
+  });
+  // The boundary λ̂₁ = 1
+  const angle = Math.atan2(sy(1) - sy(0), sx(1) - sx(0)) * 180 / Math.PI;
+  svg += `<line x1="${sx(lo)}" y1="${sy(lo)}" x2="${sx(hi)}" y2="${sy(hi)}" stroke="var(--red)" stroke-width="1.5" opacity="0.8"/>`;
+  svg += `<text x="${sx(0.6)}" y="${sy(0.6) - 5}" text-anchor="middle" ${mono} font-size="9" fill="var(--red)"
+    transform="rotate(${angle.toFixed(1)}, ${sx(0.6)}, ${sy(0.6) - 5})">${svgHat('λ', '₁ = 1', 9)}</text>`;
+  svg += `<text x="${sx(0) + 6}" y="${sy(hi) + 14}" ${mono} font-size="10" fill="var(--red)">${svgHat('θ', '₁ &lt; 0', 10)}</text>`;
+  svg += `<text x="${sx(lo / 2)}" y="${sy(0.5)}" text-anchor="middle" ${mono} font-size="9" fill="var(--text-dim)"
+    transform="rotate(-90, ${sx(lo / 2)}, ${sy(0.5)})">no solution</text>`;
+
+  // Samples; improper ones drawn last so they stay visible
+  ['ok', 'none', 'hwOther', 'hw1'].forEach(cls => hwResults.forEach(s => {
+    if (s.cls !== cls) return;
+    const x = s.r[2], y = s.r[0] * s.r[1];
+    if (!inside(x, y)) return;
+    svg += `<circle cx="${sx(x).toFixed(1)}" cy="${sy(y).toFixed(1)}" r="2" fill="${HW_COLORS[cls]}" opacity="0.55"/>`;
+  }));
+
+  // Population point (where the cloud converges as N grows)
+  const px = popR[2], py = popR[0] * popR[1];
+  if (inside(px, py)) {
+    const cx = sx(px), cy = sy(py), d = 7;
+    svg += `<polygon points="${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}" fill="none" stroke="var(--text)" stroke-width="2"/>`;
+  }
+  // The sample shown in the bars panel
+  const p = hwResults[hw.pick];
+  if (p && inside(p.r[2], p.r[0] * p.r[1])) {
+    svg += `<circle cx="${sx(p.r[2])}" cy="${sy(p.r[0] * p.r[1])}" r="6" fill="none" stroke="var(--text)" stroke-width="1.5"/>`;
+  }
+
+  // Ticks and axis titles
+  [0, 0.5, 1].forEach(v => {
+    const lab = v === 0 ? '0' : v === 1 ? '1' : '.5';
+    svg += `<text x="${sx(v)}" y="${padT + ph + 13}" text-anchor="middle" ${mono} font-size="9" fill="var(--text-dim)">${lab}</text>`;
+    svg += `<text x="${padL - 5}" y="${sy(v) + 3}" text-anchor="end" ${mono} font-size="9" fill="var(--text-dim)">${lab}</text>`;
+  });
+  svg += `<text x="${padL + pw / 2}" y="${h - 4}" text-anchor="middle" ${mono} font-size="10" fill="var(--text-dim)">r₂₃</text>`;
+  svg += `<text x="11" y="${padT + ph / 2}" text-anchor="middle" ${mono} font-size="10" fill="var(--text-dim)"
+    transform="rotate(-90, 11, ${padT + ph / 2})">r₁₂ · r₁₃</text>`;
+
+  svg += '</svg>';
+  document.getElementById('hw-map').innerHTML = svg;
+}
+
+const HW_STAT_LABELS = [
+  'Heywood case, any item',
+  '\\(\\hat\\theta_1 &lt; 0\\)',
+  '\\(\\hat\\theta_2\\) or \\(\\hat\\theta_3 &lt; 0\\)',
+  'No one-factor solution',
+  '\\(\\hat\\lambda_1\\) as N → ∞',
+  '\\(\\hat\\theta_1\\) as N → ∞'
+];
+
+// Build the readout rows once, so their KaTeX labels are typeset only once
+function buildHeywoodStats() {
+  const el = document.getElementById('hw-stats');
+  el.innerHTML = HW_STAT_LABELS.map((label, i) =>
+    `<div class="readout-row"><span class="readout-label">${label}</span><span class="readout-val" id="hw-stat-${i}"></span></div>`
+  ).join('');
+  if (typeof renderMathInElement === 'function') {
+    renderMathInElement(el, { delimiters: [{left: '\\(', right: '\\)', display: false}] });
+  }
+}
+
+function renderHeywoodStats(pop) {
+  const count = cls => hwResults.filter(s => s.cls === cls).length;
+  const n1 = count('hw1'), nOther = count('hwOther'), nNone = count('none');
+  const pct = k => (k > 0 && k < 5) ? '&lt;1%' : Math.round(100 * k / HW_SAMPLES) + '%';
+  const share = (n1 + nOther) / HW_SAMPLES;
+  const col = share === 0 ? 'var(--teal)' : share < 0.05 ? 'var(--orange)' : 'var(--red)';
+  const popCol = pop && pop.theta[0] < 0 ? 'var(--red)' : 'var(--text)';
+  const vals = [
+    `<span style="color:${col};">${pct(n1 + nOther)}</span>`,
+    pct(n1),
+    pct(nOther),
+    pct(nNone),
+    pop ? `<span style="color:${popCol};">${Math.sqrt(pop.lam2[0]).toFixed(2)}</span>` : '—',
+    pop ? `<span style="color:${popCol};">${hwFmt(pop.theta[0])}</span>` : '—'
+  ];
+  vals.forEach((v, i) => { document.getElementById('hw-stat-' + i).innerHTML = v; });
+}
+
+// Variance bars for one sample: explained (λ̂²) plus uniqueness (θ̂) = 1.
+// When λ̂² > 1 the explained part overshoots the item's total variance, and
+// the overshoot is exactly −θ̂.
+function renderHeywoodSample() {
+  document.getElementById('hw-btn-heywood').disabled = !hwResults.some(isHeywood);
+  const s = hwResults[hw.pick];
+  const sub = ['₁', '₂', '₃'];
+  let html = `<div class="hw-sample-head">Sample ${hw.pick + 1} of ${HW_SAMPLES.toLocaleString('en-US')}, N = ${hw.n}<br>
+    r₁₂ <span class="readout-val">${hwFmt(s.r[0])}</span>
+    r₁₃ <span class="readout-val">${hwFmt(s.r[1])}</span>
+    r₂₃ <span class="readout-val">${hwFmt(s.r[2])}</span></div>`;
+
+  document.getElementById('hw-caption').style.display = s.est ? '' : 'none';
+  if (!s.est) {
+    html += `<div class="hw-caption" style="color:var(--text);">No one-factor solution: r₁₂ · r₁₃ · r₂₃ is negative, so no set of loadings reproduces the signs of all three correlations.</div>`;
+    document.getElementById('hw-sample').innerHTML = html;
+    return;
+  }
+
+  const w = 300, rowH = 44, padL = 28, padT = 20, barW = 170, maxV = 1.5, bh = 16;
+  const h = padT + 3 * rowH - 8;
+  const bx = v => padL + Math.min(Math.max(v, 0), maxV) / maxV * barW;
+  const mono = 'font-family="var(--mono)"';
+  let svg = `<svg width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">`;
+  for (let i = 0; i < 3; i++) {
+    const y = padT + i * rowH;
+    const l2 = s.est.lam2[i], th = s.est.theta[i];
+    const col = th < 0 ? 'var(--red)' : 'var(--text)';
+    svg += `<text x="${padL - 8}" y="${y + 12}" text-anchor="end" ${mono} font-size="11" fill="var(--text)">x${sub[i]}</text>`;
+    svg += `<rect x="${bx(0)}" y="${y}" width="${bx(Math.min(l2, 1)) - bx(0)}" height="${bh}" fill="var(--teal)" opacity="0.8"/>`;
+    if (th >= 0) {
+      svg += `<rect x="${bx(l2)}" y="${y}" width="${bx(1) - bx(l2)}" height="${bh}" fill="var(--text-dim)" opacity="0.35"/>`;
+    } else {
+      svg += `<rect x="${bx(1)}" y="${y}" width="${bx(l2) - bx(1)}" height="${bh}" fill="var(--red)" opacity="0.85"/>`;
+      if (l2 > maxV) {
+        svg += `<polygon points="${bx(maxV)},${y - 2} ${bx(maxV) + 7},${y + bh / 2} ${bx(maxV)},${y + bh + 2}" fill="var(--red)"/>`;
+      }
+    }
+    svg += `<text x="${padL + barW + 12}" y="${y + 6}" ${mono} font-size="10" fill="${col}">${svgHat('λ', ' = ' + Math.sqrt(l2).toFixed(2), 10)}</text>`;
+    svg += `<text x="${padL + barW + 12}" y="${y + 18}" ${mono} font-size="10" fill="${col}">${svgHat('θ', ' = ' + hwFmt(th), 10)}</text>`;
+  }
+  // The item's total variance
+  svg += `<line x1="${bx(1)}" y1="${padT - 12}" x2="${bx(1)}" y2="${h}" stroke="var(--text-dim)" stroke-width="1" stroke-dasharray="3,3"/>`;
+  svg += `<text x="${bx(1)}" y="${padT - 14}" text-anchor="middle" ${mono} font-size="9" fill="var(--text-dim)">total variance = 1</text>`;
+  svg += '</svg>';
+
+  document.getElementById('hw-sample').innerHTML = html + svg;
+}
+
+// =============================================================
+// SECTION 12: MODEL COMPARISON (1-FACTOR vs 2-FACTOR)
 // =============================================================
 function impliedMatrix1F(lambdaVals) {
   const p = lambdaVals.length;
@@ -2259,7 +2832,15 @@ function init() {
   // Section 7: misspecification demo
   switchScenario('correct');
 
-  // Section 11: model comparison
+  // Section 11: Heywood cases. Open on an improper sample so the bars show
+  // what one looks like.
+  createHeywoodSliders();
+  buildHeywoodStats();
+  hwApplyScenario('highLoading');
+  const firstHeywood = hwResults.findIndex(isHeywood);
+  if (firstHeywood >= 0) { hw.pick = firstHeywood; updateHeywood(); }
+
+  // Section 12: model comparison
   renderModelComparison();
 
   // Full update
@@ -2395,6 +2976,19 @@ const infoContent = {
     `
   },
   sec11: {
+    title: 'What causes Heywood cases, and what should you do about one?',
+    badge: 'improper solutions',
+    body: `
+      <p>A Heywood case is one kind of <em>improper solution</em>: an estimate outside the range the parameter can logically take, here a negative variance, or equivalently a standardized loading above 1. <a href="https://doi.org/10.1177/0049124101029004003" target="_blank" rel="noopener" style="color:var(--teal);">Chen, Bollen, Paxton, Curran and Kirby (2001)</a> review the usual causes. Three of them can be produced in this section.</p>
+      <p><strong>Sampling error.</strong> When a true uniqueness is close to zero, sampling error alone pushes its estimate below zero in a sizable share of samples, and the smaller the sample, the larger that share.</p>
+      <p><strong>Weak or few indicators.</strong> With three items, \\(\\hat\\lambda_1^2\\) is a ratio with r₂₃ in the denominator. When items 2 and 3 barely correlate, the denominator is small and noisy, and the ratio can take almost any value. This is <em>empirical underidentification</em>: the model is identified on paper, but these data hardly pin the estimate down. If a sampled correlation lands on the wrong side of zero, so that r₁₂ · r₁₃ · r₂₃ &lt; 0, no set of loadings reproduces the signs of all three correlations and there is no exact solution at all. Those samples are counted separately here.</p>
+      <p><strong>Misspecification.</strong> When the true model contains something the fitted model leaves out, the estimator absorbs it into the parameters it does have. Here the omitted residual correlation inflates r₁₂, and the formula hands the excess to \\(\\hat\\lambda_1\\). In the Misspecified scenario this pushes \\(\\hat\\lambda_1\\) past 1 in the population itself, so larger samples only make the Heywood case more certain. Outliers are a further cause, not shown here.</p>
+      <p><em>Telling them apart.</em> <a href="https://doi.org/10.1177/0049124112442138" target="_blank" rel="noopener" style="color:var(--teal);">Kolenikov and Bollen (2012)</a> treat this as a testing problem: is the negative variance significantly below zero? If a confidence interval for \\(\\hat\\theta\\) includes zero, sampling error is a plausible explanation, and fixing the variance at zero is a defensible patch. If the interval excludes zero, the data are pointing to a misspecified model. The map shows the same logic in another form: under sampling error the share of Heywood samples falls as N grows, while under misspecification it rises, because the estimate converges on an impossible value.</p>
+      <p><em>Fixing a variance never fixes the model.</em> With three items there is also nothing to fix the model with: freeing the residual correlation between x₁ and x₂ would mean estimating four parameters from three correlations, and the model would no longer be identified. More items per factor is the real remedy. It reduces sampling error, and it adds the degrees of freedom needed to detect and model what is wrong.</p>
+      <p><em>About this section.</em> The 1,000 samples are drawn from the sampling distribution of a 3 × 3 correlation matrix (via the Wishart distribution) rather than by simulating raw responses, which lets the cloud redraw instantly as you drag. The other sections of this page cannot show a Heywood case: their optimizer caps every loading at .98 and floors every uniqueness at .01. That is bounded estimation, the patch described above, and it would hide a Heywood case if one occurred.</p>
+    `
+  },
+  sec12: {
     title: 'How do information criteria compare models?',
     badge: 'model selection',
     body: `
@@ -2415,6 +3009,14 @@ const infoContent = {
       <p>where <em>x</em> is a person's observed item responses, <em>Λ</em> contains the loadings, <em>Φ</em> is the factor correlation matrix, and <em>Σ⁻¹</em> is the inverse of the model-implied covariance matrix. The scoring weight matrix W = ΦΛ′Σ⁻¹ determines how much each observed item contributes to the factor score estimate.</p>
       <p>The key implication: <em>every</em> model parameter feeds into W. If any loading is wrong, or the factor correlation is wrong, the entire weight matrix shifts — and not just for the factor you misspecified. Because Σ⁻¹ couples all parameters together, misspecifying Factor 1's loadings changes the scoring weights for Factor 2 as well, especially when the factors are correlated.</p>
       <p>This is why the scatterplots show cross-factor contamination. Drag an F1 loading and watch the F2 plot degrade — the effect is larger when φ is further from zero, because a strong factor correlation creates stronger coupling in Σ⁻¹.</p>
+      <p>The readouts under each plot measure agreement between the two sets of scores at the level of individuals, as when two scoring methods (a sum score and a congeneric factor score, for example) are compared on the same people. Both sets are standardized first. <em>Same quintile</em> is the share of people placed in the same fifth of the distribution by both scores; chance is 20%.</p>
+      <p><em>Weighted κ</em> summarizes that quintile classification in a single number. Like Cohen's κ, it is corrected for chance: 0 means no more agreement than two unrelated scores would produce, and 1 means everyone lands in the same quintile on both. Unlike plain κ, which treats every disagreement alike, it gives partial credit for near misses. Each disagreement is penalized by the squared distance between the two quintiles, so a one-quintile move costs 1, a two-quintile move 4, and a move from the bottom quintile to the top 16:</p>
+      <div class="formula">κ<sub>w</sub> = 1 − Σ w<sub>ij</sub>O<sub>ij</sub> / Σ w<sub>ij</sub>E<sub>ij</sub>,   w<sub>ij</sub> = (i − j)²</div>
+      <p>Here O<sub>ij</sub> counts the people placed in quintile i by one score and quintile j by the other, and E<sub>ij</sub> is the count expected if the two placements were unrelated. This is why κ<sub>w</sub> can stay fairly high while <em>Same quintile</em> is low. With λ₁ at its maximum, only about 55% of people stay in the same quintile, yet κ<sub>w</sub> is about .84, because most of the people who move go only one quintile. With quadratic weights and the equal margins that quintiles have by construction, κ<sub>w</sub> is practically identical to the correlation between the two quintile numbers (1 to 5): it is r recomputed after each score has been coarsened into five groups.</p>
+      <p><em>Differ by > 0.5 SD</em> is the share whose two standardized scores are more than half a standard deviation apart. <em>Top</em> and <em>Bottom 10% agreement</em> take the people in the top (bottom) decile by the current-slider scores and report the share also in the top (bottom) decile by the true-parameter scores; chance is 10%.</p>
+      <p>In this simulation both scores are linear combinations of the same normally distributed item responses, so they are bivariate normal, and every readout is, up to sampling noise, a function of r. For the half-SD criterion, with z₁ and z₂ a person's two standardized scores:</p>
+      <div class="formula">P(|z₁ − z₂| > 0.5) = 2[1 − Φ(0.5 / √(2(1 − r)))]</div>
+      <p>This gives about 0% at r = .99, 11% at r = .95, 29% at r = .89, and 50% at r = .73. The readouts add no information beyond r. What they add is a translation of r into consequences for individual people, which a correlation in the high .80s tends to hide. At small N they also fluctuate more than r does: at N = 50, the top 10% is five people.</p>
       <p>An alternative method, <em>Bartlett scores</em>, minimizes a different criterion and produces scores that are unbiased but noisier. In practice both methods give similar results when the model is correct, but they can diverge under misspecification. The broader lesson: factor scores inherit every problem in your measurement model.</p>
     `
   }

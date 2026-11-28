@@ -1,0 +1,1596 @@
+---
+title: "Correlated, Higher-Order and Bifactor Models"
+description: "Interactive visualization of three ways to model a personality domain: correlated factors, higher-order and bifactor models. See how they relate, why model fit cannot choose between them, and what omega hierarchical, ECV and related indices say about total and facet scores."
+summary: "Three factor structures for one Neuroticism domain: how they are nested, why the bifactor model tends to win on fit, and what omega hierarchical and related indices say about total and facet scores."
+draft: true
+---
+
+<style>
+  /* Factor-structures-specific styles (shared styles loaded from /css/viz.css) */
+
+  .fs-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 4px 28px;
+    margin-bottom: 18px;
+  }
+
+  /* Three path diagrams side by side */
+  .fs-diagrams {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .fs-diagram {
+    flex: 1 1 280px;
+    min-width: 260px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 12px 10px;
+  }
+  .fs-diagram svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .fs-params {
+    font-family: var(--mono);
+    font-size: 0.72em;
+    color: var(--text-dim);
+    margin-top: 6px;
+    line-height: 1.6;
+  }
+  .fs-params b {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Charts keep their drawn size but scale down in narrow columns */
+  .heatmap-container {
+    display: block;
+    max-width: 100%;
+  }
+  .heatmap-container svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Item stems */
+  .fs-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 4px 20px;
+    font-size: 0.88em;
+    margin: 14px 0 18px;
+  }
+  .fs-items .m {
+    margin-right: 6px;
+  }
+
+  /* Key-value readout rows */
+  .readout-rows {
+    font-family: var(--mono);
+    font-size: 0.78em;
+  }
+  .readout-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .readout-row:last-child {
+    border-bottom: none;
+  }
+  .readout-label {
+    color: var(--text-dim);
+  }
+  .readout-val {
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .readout-row.sub .readout-label {
+    padding-left: 1.2em;
+  }
+  /* Preset buttons share a row, and each takes the full width once they wrap */
+  .btn-row.fill .btn {
+    flex: 1 1 auto;
+  }
+
+  /* Horizontal stacked variance bars (HTML, so they resize with the column) */
+  .vbar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    font-family: var(--mono);
+    font-size: 0.75em;
+  }
+  .vbar-label {
+    min-width: 2.6em;
+    flex-shrink: 0;
+    color: var(--text);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .vbar {
+    flex: 1;
+    display: flex;
+    height: 16px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--border);
+  }
+  .vbar span {
+    display: block;
+    height: 100%;
+  }
+  .vbar-note {
+    min-width: 3.6em;
+    flex-shrink: 0;
+    color: var(--text-dim);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .fs-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-family: var(--mono);
+    font-size: 0.72em;
+    color: var(--text-dim);
+    margin: 8px 0 4px;
+  }
+  .fs-legend span {
+    white-space: nowrap;
+  }
+  .fs-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  /* Correlation bar charts (Section 3) */
+  .cbar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-family: var(--mono);
+    font-size: 0.75em;
+  }
+  .cbar-label {
+    min-width: 3.6em;
+    flex-shrink: 0;
+    text-align: right;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .cbar-track {
+    flex: 1;
+    position: relative;
+    height: 14px;
+    background: var(--bg-elevated);
+    border-radius: 3px;
+  }
+  .cbar-track span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 3px;
+  }
+  .cbar-val {
+    min-width: 3em;
+    flex-shrink: 0;
+    color: var(--text);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* Section 4 results grid */
+  .sim-grid {
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 0.78em;
+    width: 100%;
+  }
+  .sim-grid th {
+    color: var(--text-dim);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.9em;
+    padding: 6px 8px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .sim-grid th:first-child {
+    text-align: left;
+  }
+  .sim-grid td {
+    padding: 0;
+    border-bottom: 1px solid rgba(42,45,58,0.5);
+  }
+  .sim-grid td:first-child {
+    color: var(--text-dim);
+    padding: 6px 8px;
+  }
+  .sim-cell {
+    display: block;
+    width: 100%;
+    padding: 7px 4px;
+    text-align: center;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .sim-cell.selected {
+    border-color: var(--teal);
+  }
+
+  /* Section 6 facet cards */
+  .facet-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .facet-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+  }
+  .facet-card h4 {
+    font-family: var(--mono);
+    font-size: 0.78em;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 0 0 10px;
+  }
+  .verdict {
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 0.75em;
+  }
+</style>
+
+<div class="container">
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>Correlated, Higher-Order and Bifactor Models<button class="info-btn hero-info" onclick="showInfo('global')">?</button></h1>
+    <div class="subtitle">Three ways to model one personality domain, and what each one claims about it</div>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section" id="sec1">
+    <div class="section-label">Section 1</div>
+    <h2>One domain, three structures<button class="info-btn" onclick="showInfo('sec1')">?</button></h2>
+    <p>Personality inventories are built as hierarchies: items are grouped into facets, and facets into broad domains. The nine items below come from the public-domain IPIP-NEO and cover three facets of Neuroticism. Items within a facet correlate strongly; items from different facets correlate less, but still clearly. A factor model has to account for both levels.</p>
+    <div class="fs-items" id="fs-items"></div>
+    <p>There are three standard ways to do it. The <em>correlated-factors</em> model gives each facet its own factor and lets the facets correlate. The <em>higher-order</em> model adds a Neuroticism factor, N, that explains why the facets correlate. The <em>bifactor</em> model lets a general factor load directly on every item, next to three <em>specific</em> factors that are uncorrelated with it and with each other.</p>
+    <p>Below, the data come from a higher-order population. All three models reproduce its correlation matrix exactly, each with its own set of parameters. The sliders change the population; the three diagrams show how each model describes it.</p>
+
+    <div class="viz-box wide">
+      <div class="fs-controls">
+        <div class="slider-group">
+          <div class="slider-group-title">Item loadings on their facet</div>
+          <div id="s1-sliders-lambda"></div>
+        </div>
+        <div class="slider-group">
+          <div class="slider-group-title">Facet loadings on N</div>
+          <div id="s1-sliders-gamma"></div>
+        </div>
+      </div>
+
+      <div class="fs-diagrams">
+        <div class="fs-diagram">
+          <div class="viz-title">Correlated factors</div>
+          <div id="diag-cf"></div>
+          <div class="fs-params" id="params-cf"></div>
+        </div>
+        <div class="fs-diagram">
+          <div class="viz-title">Higher-order</div>
+          <div id="diag-ho"></div>
+          <div class="fs-params" id="params-ho"></div>
+        </div>
+        <div class="fs-diagram">
+          <div class="viz-title">Bifactor</div>
+          <div id="diag-bf"></div>
+          <div class="fs-params" id="params-bf"></div>
+        </div>
+      </div>
+
+      <div class="viz-row" style="margin-top:22px;">
+        <div class="viz-col" style="flex:0 1 auto;min-width:0;">
+          <div class="viz-title">Population correlations (all three reproduce them)</div>
+          <div id="heatmap-s1" class="heatmap-container"></div>
+        </div>
+        <div class="viz-col" style="max-width:420px;">
+          <div class="viz-title">Fit to the population</div>
+          <div id="s1-fit" class="readout-rows"></div>
+          <p style="font-size:0.85em;margin-top:12px;">Line widths show loading sizes. In the bifactor diagram, Anx*, Dep* and Vul* are specific factors: what remains of each facet once N is accounted for.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Try it:</strong> Raise Depression's loading on N toward .95. In the correlated-factors model the correlations between Depression and the other two facets rise with it. In the bifactor model the Depression items' general loadings grow and their specific loadings shrink toward zero, because almost everything the Depression items share is now Neuroticism. Three different-looking sets of parameters, one correlation matrix.
+    </div>
+    <div class="note warn">
+      <strong>Take-home:</strong> When three models reproduce the same correlations, the data cannot choose between them. The choice is a claim about what the facets and the domain are, which is the subject of Section 3.
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section" id="sec2">
+    <div class="section-label">Section 2</div>
+    <h2>How the models are nested<button class="info-btn" onclick="showInfo('sec2')">?</button></h2>
+    <p>The three models are not rivals on equal terms. The higher-order model is a special case of the bifactor model. Rewriting it in bifactor form (the Schmid–Leiman transformation) gives each item a general loading \(\lambda_{g,i} = \lambda_i\gamma_k\) and a specific loading \(\lambda_{s,i} = \lambda_i\sqrt{1-\gamma_k^2}\), where <span class="m">λᵢ</span> is the item's loading on its facet and <span class="m">γₖ</span> is the facet's loading on N. The ratio between the two is therefore the same for every item in a facet:</p>
+    <div class="equation">\(\dfrac{\lambda_{s,i}}{\lambda_{g,i}} = \dfrac{\sqrt{1-\gamma_k^2}}{\gamma_k}\quad\text{for every item } i \text{ in facet } k\)</div>
+    <p>The bifactor model drops this proportionality constraint, so it can reproduce everything the higher-order model can, and more. With three facets the higher-order and correlated-factors models are also equivalent: three facet loadings on N reproduce three facet correlations exactly, so the two models fit any data set equally well.</p>
+    <p>Below, the population is a bifactor model. The dashed lines show the ratio the higher-order model requires for each facet. Move the specific loadings of the Anxiety items off their line, and the best-fitting correlated-factors model (which here is also the best higher-order model) starts to misfit.</p>
+
+    <div class="viz-box wide">
+      <div style="display:flex;gap:28px;flex-wrap:wrap;">
+        <div style="flex:0 0 250px;">
+          <div class="slider-group">
+            <div class="slider-group-title">Anxiety specific loadings</div>
+            <div id="s2-sliders"></div>
+          </div>
+          <div class="btn-row fill" id="s2-presets" style="margin-top:4px;">
+            <button class="btn scenario-btn" data-s2="proportional" onclick="s2Preset('proportional')">Proportional</button>
+            <button class="btn scenario-btn" data-s2="uneven" onclick="s2Preset('uneven')">Uneven</button>
+          </div>
+          <div class="readout-rows" id="s2-fit" style="margin-top:18px;"></div>
+        </div>
+        <div style="flex:1;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;">
+          <div class="viz-col" style="flex:0 1 auto;min-width:0;">
+            <div class="viz-title">General vs specific loadings</div>
+            <div id="s2-ratio" class="heatmap-container"></div>
+          </div>
+          <div class="viz-col" style="flex:0 1 auto;min-width:0;">
+            <div class="viz-title">Correlated-factors residuals (population − fitted)</div>
+            <div id="heatmap-s2" class="heatmap-container"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Try it:</strong> Click Uneven. The specific loadings of the Anxiety items now fall from <span class="m">A₁</span> to <span class="m">A₃</span> while their general loadings stay put, so the three points leave the Anxiety line, and <span class="m">A₃</span> becomes an almost pure Neuroticism item that happens to sit in the Anxiety facet. A correlated-factors or higher-order model cannot represent that: it can link <span class="m">A₃</span> to the other facets only through the Anxiety factor, so it underpredicts <span class="m">A₃</span>'s correlations with every Depression and Vulnerability item by about .08. The population RMSEA rises from 0 to about .04, a misfit that would pass most conventional cutoffs, while the bifactor model still fits exactly.
+    </div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section" id="sec3">
+    <div class="section-label">Section 3</div>
+    <h2>What each factor means<button class="info-btn" onclick="showInfo('sec3')">?</button></h2>
+    <p>Since the models can fit equally well, the choice between them is about meaning. In the correlated-factors model, the Anxiety factor is everything the three anxiety items share, including what they share with depression and vulnerability. In the higher-order model, part of Anxiety is Neuroticism and the rest is a facet-specific residual, and N reaches the items only through the facets. In the bifactor model, N reaches every item directly, and the Anxiety factor is what remains of the anxiety items once N is removed: anxiety net of Neuroticism.</p>
+    <p>The left panel splits each item's variance the two ways, using the population from Section 1. The higher-order model gives the same split as the bifactor model, since one is a rewrite of the other; what differs is the causal claim. The difference matters most when the factors are related to something else, which the right panel shows with an outcome <span class="m">Y</span>.</p>
+
+    <div class="viz-box wide">
+      <div class="viz-row" style="gap:32px;">
+        <div class="viz-col">
+          <div class="viz-title">Where each item's variance comes from</div>
+          <div style="display:flex;gap:18px;flex-wrap:wrap;">
+            <div style="flex:1;min-width:220px;">
+              <div class="slider-group-title">Correlated factors</div>
+              <div id="s3-bars-cf"></div>
+            </div>
+            <div style="flex:1;min-width:220px;">
+              <div class="slider-group-title">Bifactor / higher-order</div>
+              <div id="s3-bars-bf"></div>
+            </div>
+          </div>
+          <div class="fs-legend" id="s3-legend"></div>
+        </div>
+        <div class="viz-col">
+          <div class="viz-title">How an outcome Y relates to each factor</div>
+          <div class="slider-group" style="margin-bottom:12px;">
+            <div class="slider-row wide">
+              <span class="slider-label" style="width:12em;white-space:nowrap;">Y with N</span>
+              <input type="range" min="0" max="0.7" step="0.01" value="0.40" id="s3-bn" oninput="updateSection3()">
+              <span class="slider-val" id="s3-bn-val">.40</span>
+            </div>
+            <div class="slider-row wide">
+              <span class="slider-label" style="width:12em;white-space:nowrap;">Y with Anxiety only</span>
+              <input type="range" class="orange-slider" min="0" max="0.6" step="0.01" value="0" id="s3-ba" oninput="updateSection3()">
+              <span class="slider-val" id="s3-ba-val" style="color:var(--orange);">.00</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:18px;flex-wrap:wrap;">
+            <div style="flex:1;min-width:200px;">
+              <div class="slider-group-title">Correlated factors</div>
+              <div id="s3-corr-cf"></div>
+            </div>
+            <div style="flex:1;min-width:200px;">
+              <div class="slider-group-title">Bifactor</div>
+              <div id="s3-corr-bf"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Try it:</strong> With <span class="m">Y</span> related to N only (the default), all three facets correlate with <span class="m">Y</span> in the correlated-factors model, at about .28 to .32, and a facet-level analysis would report three predictors. The bifactor model shows that one general association accounts for all of them. Now raise "Y with Anxiety only": the Anxiety bar rises on the left, but from the facet correlations alone you cannot tell how much of it is general and how much is specific to anxiety. The bifactor model separates the two.
+    </div>
+    <div class="note caveat">
+      Specific factors are harder to estimate than this population view suggests. In real data they often have small or uneven loadings, and their meaning can shift from sample to sample, since each one is whatever is left over after the general factor has taken its share (Eid et al., 2017). Interpreting a specific factor as "pure anxiety" is a claim that needs its own evidence.
+    </div>
+  </div>
+
+  <!-- SECTION 4 -->
+  <div class="section" id="sec4">
+    <div class="section-label">Section 4</div>
+    <h2>Fit cannot pick the structure<button class="info-btn" onclick="showInfo('sec4')">?</button></h2>
+    <p>Model fit is often used to choose between these structures, and the bifactor model usually wins. To see what a win means, data were simulated from four populations, and a correlated-factors model and a bifactor model were fitted with lavaan to about 1,000 samples per population and sample size. In three of the populations the correlated-factors model is the true structure: exactly, or with three small cross-loadings that neither fitted model includes, as personality items often have. In the fourth, the truth is a bifactor model whose loadings are not proportional, so only the bifactor model can be right. The higher-order model is not fitted separately, because with three facets it fits exactly like the correlated-factors model.</p>
+
+    <div class="viz-box wide">
+      <div style="margin-bottom:16px;">
+        <div class="slider-group-title">Count samples in which the bifactor model is preferred by</div>
+        <div class="btn-row" id="s4-criteria" style="margin-top:6px;"></div>
+      </div>
+      <div class="viz-row" style="gap:32px;">
+        <div class="viz-col">
+          <div class="viz-title">Share of samples preferring the bifactor model</div>
+          <div id="s4-grid"></div>
+          <div class="slider-sublabel" style="margin-top:8px;">Click a cell for its distribution. Each cell is about 1,000 simulated samples; samples where either model failed to converge are left out.</div>
+        </div>
+        <div class="viz-col">
+          <div class="viz-title" id="s4-hist-title">Distribution</div>
+          <div id="s4-hist" class="heatmap-container"></div>
+          <div id="s4-cell-stats" class="readout-rows" style="margin-top:10px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Try it:</strong> The default criterion is the χ² difference test, which is legitimate here because the models are nested. When the correlated-factors model is exactly right, the test prefers the bifactor model in about 5% of samples, the nominal error rate. Add three cross-loadings of .15 and the bifactor model wins in 30% of samples at <span class="m">N</span> = 200 and 93% at <span class="m">N</span> = 1,000, although the correlated-factors model still has CFI ≥ .95 in essentially every sample. With cross-loadings of .30 even BIC prefers the bifactor model in large samples (96% at <span class="m">N</span> = 1,000). Now look at the bottom row: when the bifactor model is the truth, it wins just as reliably. A win for the bifactor model looks the same in both situations.
+    </div>
+    <div class="note warn">
+      <strong>Take-home:</strong> The bifactor model's extra parameters can absorb misfit that has nothing to do with a general factor, such as omitted cross-loadings. Better fit for the bifactor model is therefore expected under many structures, and it cannot by itself justify the bifactor interpretation (<a href="https://doi.org/10.1016/j.intell.2013.06.004" target="_blank" rel="noopener" class="ref">Murray &amp; Johnson, 2013</a>; <a href="https://doi.org/10.1080/00273171.2017.1309262" target="_blank" rel="noopener" class="ref">Bonifay &amp; Cai, 2017</a>).
+    </div>
+    <div class="note caveat">
+      Improper solutions are common. At <span class="m">N</span> = 200, between 5% and 22% of the bifactor fits had a negative variance or a similar problem, most often (22%) in the bifactor population, whose weakest specific loadings are .30. These are the Heywood cases of Section 11 of the <a href="/visualizations/cfa/#sec11" class="ref">CFA visualization</a>.
+    </div>
+  </div>
+
+  <!-- SECTION 5 -->
+  <div class="section" id="sec5">
+    <div class="section-label">Section 5</div>
+    <h2>How general is the total score?<button class="info-btn" onclick="showInfo('sec5')">?</button></h2>
+    <p>If the bifactor model is a reasonable description, it can answer a practical question: how much of the total Neuroticism score is Neuroticism? The variance of the total score splits into a part due to N, parts due to each specific factor, and error. A set of indices summarizes that split (Rodriguez, Reise &amp; Haviland, 2016). <span class="m">ω</span> is the share of total-score variance due to all common factors, and \(\omega_h\) the share due to N alone. ECV is N's share of the common variance across items, H says how well the items define N, and PUC is the share of item correlations that only N can explain. ARPB measures how far a one-factor model's loadings drift from the general loadings.</p>
+    <p>The sliders set the bifactor population directly. Within each facet the general loadings vary slightly from item to item, as they would in real data.</p>
+
+    <div class="viz-box wide">
+      <div style="margin-bottom:16px;">
+        <div class="slider-group-title">Scenario</div>
+        <div class="btn-row" id="s5-presets" style="margin-top:6px;">
+          <button class="btn scenario-btn" data-s5="general" onclick="s5Preset('general')">Strong N</button>
+          <button class="btn scenario-btn" data-s5="balanced" onclick="s5Preset('balanced')">Balanced</button>
+          <button class="btn scenario-btn" data-s5="facets" onclick="s5Preset('facets')">Strong facets</button>
+        </div>
+      </div>
+      <div class="fs-controls" id="s5-controls"></div>
+      <div class="viz-row" style="gap:32px;margin-top:6px;">
+        <div class="viz-col">
+          <div class="viz-title">Total-score variance</div>
+          <div id="s5-total-bar"></div>
+          <div class="fs-legend" id="s5-legend"></div>
+          <div class="viz-title" style="margin-top:18px;">One-factor loadings vs general loadings</div>
+          <div id="s5-arpb" class="heatmap-container"></div>
+        </div>
+        <div class="viz-col" style="max-width:360px;">
+          <div class="viz-title">Indices</div>
+          <div id="s5-indices" class="readout-rows"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Try it:</strong> The section opens on Balanced. \(\omega\) is .87, so the total score is reliable, but \(\omega_h\) is .69: about 80% of the reliable variance is N, and ECV says N carries 57% of the common variance. Click Strong N: \(\omega_h\) rises to .86, almost all reliable variance (96%) is N, and the one-factor loadings sit nearly on top of the general loadings (ARPB 2%). This is a total score that can be treated as unidimensional. Now click Strong facets: \(\omega\) is still .80 and α .69, but \(\omega_h\) drops to .35. The one-factor model then no longer finds N at all: it latches onto Depression, the facet with the strongest specific loadings, and its loadings miss the general ones by 64% on average.
+    </div>
+    <div class="note warn">
+      <strong>Take-home:</strong> A high <span class="m">ω</span> says the total score is reliable, not that it is unidimensional: most of the reliable variance can come from N and still leave a sizable share to the facets. \(\omega_h\) and ECV answer the dimensionality question. Coefficient α, computed from the same correlations, cannot: it does not know which part of the shared variance is general.
+    </div>
+  </div>
+
+  <!-- SECTION 6 -->
+  <div class="section" id="sec6">
+    <div class="section-label">Section 6</div>
+    <h2>Are the facet scores worth reporting?<button class="info-btn" onclick="showInfo('sec6')">?</button></h2>
+    <p>Facet scores raise the mirror-image question. A facet score can be reliable, in the sense that most of its variance is common-factor variance, and still be mostly Neuroticism. \(\omega_s\) is the facet score's reliability; \(\omega_{hs}\) is the part of it due to the facet's specific factor alone. <a href="https://doi.org/10.3102/1076998607302636" target="_blank" rel="noopener" class="ref">Haberman (2008)</a> asked a sharper version of the question: does the observed facet score predict the true facet score better than the total score does? If not, the facet score has no <em>added value</em>, and reporting it invites over-interpretation.</p>
+    <p>The cards below use the same population as Section 5; the sliders here and there are linked.</p>
+
+    <div class="viz-box wide">
+      <div style="margin-bottom:16px;">
+        <div class="slider-group-title">Scenario</div>
+        <div class="btn-row" id="s6-presets" style="margin-top:6px;">
+          <button class="btn scenario-btn" data-s5="general" onclick="s5Preset('general')">Strong N</button>
+          <button class="btn scenario-btn" data-s5="balanced" onclick="s5Preset('balanced')">Balanced</button>
+          <button class="btn scenario-btn" data-s5="facets" onclick="s5Preset('facets')">Strong facets</button>
+        </div>
+      </div>
+      <div class="fs-controls" id="s6-controls"></div>
+      <div class="facet-cards" id="s6-cards"></div>
+      <div class="fs-legend" id="s6-legend" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="note">
+      <strong>Try it:</strong> With the Balanced population all three facet scores have added value. The Anxiety score, for example, has \(\omega_s\) = .80, while the total score predicts the true Anxiety score with a PRMSE of only .65. Now click Strong N. Each facet score is still fairly reliable (\(\omega_s\) between .74 and .79), but \(\omega_{hs}\) falls below .10, and the total score now predicts each true facet score better than the facet score itself does (.82 to .83, against .74 to .79). The facet scores have lost their added value although their reliability has barely changed.
+    </div>
+    <div class="note warn">
+      <strong>Take-home:</strong> Facet scores carry information beyond the domain score only when their specific factors are strong, relative to both N and error. With three items per facet that is a high bar, which is why short inventories often report facet scores that are mostly the domain in disguise.
+    </div>
+  </div>
+
+  <!-- SECTION 7 -->
+  <div class="section" id="sec7">
+    <div class="section-label">Section 7</div>
+    <h2>Choosing a structure<button class="info-btn" onclick="showInfo('sec7')">?</button></h2>
+    <p>None of the three models is the right one in general. Each answers a different question, and the choice should follow from the question and from theory, not from which model fits best.</p>
+    <table class="domain-table">
+      <thead>
+        <tr><th></th><th>Correlated factors</th><th>Higher-order</th><th>Bifactor</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>What N is</td><td>Not modeled; only facet correlations</td><td>The common cause of the facets</td><td>A direct influence on every item</td></tr>
+        <tr><td>What a facet factor is</td><td>The whole facet, N included</td><td>Facet = N + facet residual</td><td>The facet net of N (specific factor)</td></tr>
+        <tr><td>N's effect on items</td><td>—</td><td>Only through the facets</td><td>Direct</td></tr>
+        <tr><td>Constraint on loadings</td><td>—</td><td>General and specific loadings proportional within each facet</td><td>None</td></tr>
+        <tr><td>Use it when</td><td>The facets are the targets of inference</td><td>N is meant to explain why the facets correlate</td><td>You need to split item variance into general and specific, e.g. to judge total and facet scores</td></tr>
+        <tr><td>Watch out for</td><td>Facet correlations near 1 (facets not distinct)</td><td>Equivalent to correlated factors with three facets</td><td>Fits well even when wrong; weak, unstable specific factors</td></tr>
+      </tbody>
+    </table>
+    <div class="note warn">
+      <strong>Take-home:</strong> Pick the structure that matches the claim you want to make, then use fit to check it, not to choose it. If the bifactor model is chosen to evaluate scoring, report \(\omega_h\), ECV and \(\omega_{hs}\) rather than fit alone, and be cautious about interpreting specific factors as substantive constructs.
+    </div>
+    <div class="note caveat">
+      This visualization is built as a pedagogical tool. Sections 1–3, 5 and 6 work with population correlation matrices, not samples, and the loadings are illustrative values, not estimates from IPIP data. Section 2's correlated-factors fit and Section 5's one-factor fit are maximum-likelihood fits computed in your browser. Section 4 summarizes a simulation run in R with lavaan; the <a href="/code/factor-structures-fit-comparison.R" target="_blank" class="ref">R script</a> reproduces it.
+    </div>
+  </div>
+
+  <!-- Citation -->
+  <div style="border-top: 1px solid var(--border); margin-top: 40px; padding-top: 0; max-width: 720px;">
+    <h5 id="citation">Citation</h5>
+    <p>Persson, B. N. (2026). <em>Correlated, higher-order and bifactor models</em> [Interactive visualization]. <a href="https://bjorn-persson.github.io/visualizations/factor-structures/" target="_blank">https://bjorn-persson.github.io/visualizations/factor-structures/</a></p>
+    <div class="highlight"><pre tabindex="0" style="background-color:#fff;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-BibTeX" data-lang="BibTeX"><span style="display:flex;"><span><span style="color:#0a0;text-decoration:underline">@misc</span>{Persson2026factorstructures,
+</span></span><span style="display:flex;"><span>  <span style="color:#1e90ff">author</span> = <span style="color:#a50">{Björn N. Persson}</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#1e90ff">year</span> = <span style="color:#a50">{2026}</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#1e90ff">title</span> = <span style="color:#a50">{Correlated, Higher-Order and Bifactor Models}</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#1e90ff">note</span> = <span style="color:#a50">{Interactive visualization}</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#1e90ff">url</span> = <span style="color:#a50">{https://bjorn-persson.github.io/visualizations/factor-structures/}</span>}
+</span></span></code></pre></div>
+  </div>
+
+</div>
+
+<script>
+// =============================================================
+// CONFIGURATION
+// =============================================================
+// Nine IPIP-NEO Neuroticism items (public domain), three per facet
+const ITEMS = ['A₁', 'A₂', 'A₃', 'D₁', 'D₂', 'D₃', 'V₁', 'V₂', 'V₃'];
+const STEMS = [
+  'Worry about things.', 'Fear for the worst.', 'Am afraid of many things.',
+  'Often feel blue.', 'Dislike myself.', 'Am often down in the dumps.',
+  'Panic easily.', 'Become overwhelmed by events.', "Feel that I'm unable to deal with things."
+];
+const FACET_OF = [0, 0, 0, 1, 1, 1, 2, 2, 2];
+const FACETS = [
+  { name: 'Anxiety',       short: 'Anx', color: 'var(--orange)' },
+  { name: 'Depression',    short: 'Dep', color: 'var(--blue)' },
+  { name: 'Vulnerability', short: 'Vul', color: 'var(--purple)' }
+];
+const P = 9, K = 3;
+// Within-facet spread applied to slider levels, so items in a facet differ a little
+const OFFSETS = [0.05, 0, -0.05];
+const GENERAL_COLOR = 'var(--teal)';
+const ERROR_COLOR = 'var(--border)';
+
+// =============================================================
+// FORMATTING
+// =============================================================
+// Two decimals, no leading zero (APA style for values bounded by 1), true minus
+function f2(v) {
+  const s = Math.abs(v).toFixed(2).replace(/^0\./, '.');
+  return (v < 0 && s !== '.00' ? '−' : '') + s;
+}
+function f3(v) {
+  const s = Math.abs(v).toFixed(3).replace(/^0\./, '.');
+  return (v < 0 && s !== '.000' ? '−' : '') + s;
+}
+function pct(v) {
+  return Math.round(100 * v) + '%';
+}
+
+// =============================================================
+// LINEAR ALGEBRA
+// =============================================================
+function zeros(r, c) { return Array.from({length: r}, () => Array(c).fill(0)); }
+function identity(n) { const I = zeros(n, n); for (let i = 0; i < n; i++) I[i][i] = 1; return I; }
+function matMul(A, B) {
+  const m = A.length, n = B[0].length, q = B.length, C = zeros(m, n);
+  for (let i = 0; i < m; i++)
+    for (let k = 0; k < q; k++) {
+      const a = A[i][k];
+      if (a === 0) continue;
+      for (let j = 0; j < n; j++) C[i][j] += a * B[k][j];
+    }
+  return C;
+}
+function transpose(A) { return A[0].map((_, j) => A.map(row => row[j])); }
+
+// Cholesky factor of a symmetric matrix; null if not positive definite
+function cholesky(A) {
+  const n = A.length, L = zeros(n, n);
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j <= i; j++) {
+      let s = A[i][j];
+      for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
+      if (i === j) {
+        if (s <= 1e-12) return null;
+        L[i][i] = Math.sqrt(s);
+      } else {
+        L[i][j] = s / L[j][j];
+      }
+    }
+  return L;
+}
+function cholLogDet(L) { let s = 0; for (let i = 0; i < L.length; i++) s += 2 * Math.log(L[i][i]); return s; }
+function cholInverse(L) {
+  const n = L.length, Linv = zeros(n, n);
+  for (let i = 0; i < n; i++) {
+    Linv[i][i] = 1 / L[i][i];
+    for (let j = 0; j < i; j++) {
+      let s = 0;
+      for (let k = j; k < i; k++) s -= L[i][k] * Linv[k][j];
+      Linv[i][j] = s / L[i][i];
+    }
+  }
+  return matMul(transpose(Linv), Linv);
+}
+
+// =============================================================
+// MODEL-IMPLIED CORRELATIONS
+// =============================================================
+// Σ = ΛΦΛ′ with unit diagonal (standardized items)
+function impliedCorr(L, Phi) {
+  const C = matMul(matMul(L, Phi), transpose(L));
+  for (let i = 0; i < C.length; i++) C[i][i] = 1;
+  return C;
+}
+
+// Higher-order population: item loadings lam (per item), facet loadings on N gamma
+function hoParams(lam, gamma) {
+  const L = zeros(P, K);
+  lam.forEach((l, i) => { L[i][FACET_OF[i]] = l; });
+  const Phi = identity(K);
+  for (let a = 0; a < K; a++)
+    for (let b = 0; b < K; b++)
+      if (a !== b) Phi[a][b] = gamma[a] * gamma[b];
+  // Schmid–Leiman: the same population written as a bifactor model
+  const gen = lam.map((l, i) => l * gamma[FACET_OF[i]]);
+  const spec = lam.map((l, i) => l * Math.sqrt(1 - gamma[FACET_OF[i]] ** 2));
+  return { L, Phi, gen, spec };
+}
+
+// Bifactor population from general and specific loadings (per item)
+function bifactorCorr(gen, spec) {
+  const L = zeros(P, K + 1);
+  gen.forEach((g, i) => { L[i][0] = g; L[i][1 + FACET_OF[i]] = spec[i]; });
+  return impliedCorr(L, identity(K + 1));
+}
+
+// =============================================================
+// MAXIMUM-LIKELIHOOD CFA FIT (BFGS)
+// =============================================================
+// Fits a CFA with factor variances fixed at 1 to a correlation matrix S.
+// spec.load: P × m matrix of 0/1 (free loadings); spec.phiFree: [[a, b], ...]
+// free factor correlations (all others fixed at 0). Unique variances are free
+// and log-parameterized so they stay positive. Returns standardized estimates.
+function fitML(S, spec, loadingStarts) {
+  const p = S.length, m = spec.load[0].length;
+  const freeL = [];
+  spec.load.forEach((row, i) => row.forEach((v, j) => { if (v) freeL.push([i, j]); }));
+  const nL = freeL.length, nPhi = spec.phiFree.length;
+  const logDetS = cholLogDet(cholesky(S));
+
+  function unpack(x) {
+    const L = zeros(p, m);
+    freeL.forEach(([i, j], k) => { L[i][j] = x[k]; });
+    const Phi = identity(m);
+    spec.phiFree.forEach(([a, b], k) => { Phi[a][b] = Phi[b][a] = x[nL + k]; });
+    const th = x.slice(nL + nPhi).map(Math.exp);
+    return { L, Phi, th };
+  }
+  function sigmaOf(L, Phi, th) {
+    const Sig = matMul(matMul(L, Phi), transpose(L));
+    for (let i = 0; i < p; i++) Sig[i][i] += th[i];
+    return Sig;
+  }
+  // F_ML = ln|Σ| + tr(SΣ⁻¹) − ln|S| − p
+  function value(x) {
+    const { L, Phi, th } = unpack(x);
+    const ch = cholesky(sigmaOf(L, Phi, th));
+    if (!ch) return Infinity;
+    const inv = cholInverse(ch);
+    let tr = 0;
+    for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) tr += S[i][j] * inv[j][i];
+    return cholLogDet(ch) + tr - logDetS - p;
+  }
+  // dF/dΣ = Σ⁻¹(Σ − S)Σ⁻¹ =: G; dF/dΛ = 2GΛΦ, dF/dφ_ab = 2(Λ′GΛ)_ab, dF/dθ_i = G_ii
+  function gradient(x) {
+    const { L, Phi, th } = unpack(x);
+    const Sig = sigmaOf(L, Phi, th);
+    const inv = cholInverse(cholesky(Sig));
+    const D = Sig.map((row, i) => row.map((v, j) => v - S[i][j]));
+    const G = matMul(matMul(inv, D), inv);
+    const GLP = matMul(matMul(G, L), Phi);
+    const LtGL = matMul(matMul(transpose(L), G), L);
+    const g = [];
+    freeL.forEach(([i, j]) => g.push(2 * GLP[i][j]));
+    spec.phiFree.forEach(([a, b]) => g.push(2 * LtGL[a][b]));
+    th.forEach((t, i) => g.push(G[i][i] * t));
+    return g;
+  }
+
+  // Several start vectors guard against local minima, which a one-factor model
+  // fitted to strongly multidimensional data does have
+  const starts = loadingStarts || [Array(nL).fill(0.6)];
+  let res = null;
+  starts.forEach(ls => {
+    const r = bfgs(value, gradient, [...ls, ...Array(nPhi).fill(0.3), ...Array(p).fill(Math.log(0.5))]);
+    if (!res || r.fx < res.fx) res = r;
+  });
+  const { L, Phi, th } = unpack(res.x);
+  const Sig = sigmaOf(L, Phi, th);
+  // Standardize, and orient each factor so its loadings sum positive
+  const sd = Sig.map((row, i) => Math.sqrt(row[i]));
+  const sign = Array.from({length: m}, (_, j) => (L.reduce((s, row) => s + row[j], 0) < 0 ? -1 : 1));
+  const Lstd = L.map((row, i) => row.map((v, j) => sign[j] * v / sd[i]));
+  const PhiStd = Phi.map((row, a) => row.map((v, b) => sign[a] * sign[b] * v));
+  const SigStd = Sig.map((row, i) => row.map((v, j) => v / (sd[i] * sd[j])));
+  return { F: Math.max(0, res.fx), L: Lstd, Phi: PhiStd, Sigma: SigStd, converged: res.converged,
+           df: p * (p + 1) / 2 - (nL + nPhi + p) };
+}
+
+// Quasi-Newton minimizer with backtracking line search
+function bfgs(f, grad, x0, maxIter = 400, tol = 1e-7) {
+  const n = x0.length;
+  let x = x0.slice(), fx = f(x), gx = grad(x), H = identity(n), converged = false;
+  for (let it = 0; it < maxIter; it++) {
+    let d = H.map(row => -row.reduce((s, h, j) => s + h * gx[j], 0));
+    let slope = d.reduce((s, v, i) => s + v * gx[i], 0);
+    if (!(slope < 0)) { H = identity(n); d = gx.map(v => -v); slope = -gx.reduce((s, v) => s + v * v, 0); }
+    let t = 1, xn, fn;
+    for (;;) {
+      xn = x.map((v, i) => v + t * d[i]);
+      fn = f(xn);
+      if (fn <= fx + 1e-4 * t * slope) break;
+      t *= 0.5;
+      if (t < 1e-14) return { x, fx, converged };
+    }
+    const gn = grad(xn);
+    const s = xn.map((v, i) => v - x[i]), y = gn.map((v, i) => v - gx[i]);
+    const sy = s.reduce((acc, v, i) => acc + v * y[i], 0);
+    if (sy > 1e-14) {
+      const rho = 1 / sy;
+      const Hy = H.map(row => row.reduce((acc, h, j) => acc + h * y[j], 0));
+      const yHy = y.reduce((acc, v, i) => acc + v * Hy[i], 0);
+      for (let i = 0; i < n; i++)
+        for (let j = 0; j < n; j++)
+          H[i][j] += rho * ((1 + rho * yHy) * s[i] * s[j] - Hy[i] * s[j] - s[i] * Hy[j]);
+    }
+    x = xn; fx = fn; gx = gn;
+    if (Math.sqrt(gx.reduce((acc, v) => acc + v * v, 0)) < tol) { converged = true; break; }
+  }
+  return { x, fx, converged };
+}
+
+// Population fit of a fitted model: RMSEA₀ = √(F/df), CFI₀ = 1 − F/F_independence
+function populationFit(S, fit) {
+  const Fbase = -cholLogDet(cholesky(S)); // independence model: Σ = I
+  let ss = 0, cnt = 0;
+  for (let i = 0; i < P; i++)
+    for (let j = 0; j < i; j++) { ss += (S[i][j] - fit.Sigma[i][j]) ** 2; cnt++; }
+  return {
+    rmsea: Math.sqrt(fit.F / fit.df),
+    cfi: Fbase > 0 ? 1 - fit.F / Fbase : 1,
+    srmr: Math.sqrt(ss / (cnt + P)) // diagonal residuals are zero after standardizing
+  };
+}
+
+const CF_SPEC = {
+  load: Array.from({length: P}, (_, i) => [0, 1, 2].map(k => (FACET_OF[i] === k ? 1 : 0))),
+  phiFree: [[0, 1], [0, 2], [1, 2]]
+};
+const ONE_FACTOR_SPEC = { load: Array.from({length: P}, () => [1]), phiFree: [] };
+// Even start plus one start leaning toward each facet
+const ONE_FACTOR_STARTS = [Array(P).fill(0.6),
+  ...[0, 1, 2].map(k => FACET_OF.map(f => (f === k ? 0.8 : 0.2)))];
+
+// =============================================================
+// BIFACTOR INDICES
+// =============================================================
+// Total- and subscale-score indices from standardized bifactor loadings
+// (Rodriguez, Reise & Haviland, 2016; Haberman, 2008 for PRMSE)
+function bifactorIndices(gen, spec) {
+  const theta = gen.map((g, i) => 1 - g * g - spec[i] * spec[i]);
+  const G = gen.reduce((s, v) => s + v, 0);
+  const Sk = [0, 1, 2].map(k => spec.reduce((s, v, i) => s + (FACET_OF[i] === k ? v : 0), 0));
+  const Gk = [0, 1, 2].map(k => gen.reduce((s, v, i) => s + (FACET_OF[i] === k ? v : 0), 0));
+  const Ek = [0, 1, 2].map(k => theta.reduce((s, v, i) => s + (FACET_OF[i] === k ? v : 0), 0));
+  const errTotal = theta.reduce((s, v) => s + v, 0);
+  const specTotal = Sk.reduce((s, v) => s + v * v, 0);
+  const varX = G * G + specTotal + errTotal;
+
+  const sumSq = a => a.reduce((s, v) => s + v * v, 0);
+  const hIndex = lams => { const r = lams.reduce((s, l) => s + (l * l) / (1 - l * l), 0); return r / (1 + r); };
+  const pairsWithin = K * 3; // 3 facets × C(3, 2) item pairs
+  const pairsAll = P * (P - 1) / 2;
+
+  const facets = [0, 1, 2].map(k => {
+    const varS = Gk[k] ** 2 + Sk[k] ** 2 + Ek[k];
+    const trueVar = Gk[k] ** 2 + Sk[k] ** 2;
+    const covTrueX = Gk[k] * G + Sk[k] ** 2;
+    return {
+      general: Gk[k] ** 2 / varS, specific: Sk[k] ** 2 / varS, error: Ek[k] / varS,
+      omegaS: trueVar / varS,
+      omegaHS: Sk[k] ** 2 / varS,
+      H: hIndex(spec.filter((_, i) => FACET_OF[i] === k)),
+      prmseS: trueVar / varS,                         // observed facet score
+      prmseX: covTrueX ** 2 / (trueVar * varX)        // observed total score
+    };
+  });
+
+  return {
+    omega: (G * G + specTotal) / varX,
+    omegaH: (G * G) / varX,
+    ecv: sumSq(gen) / (sumSq(gen) + sumSq(spec)),
+    H: hIndex(gen),
+    puc: (pairsAll - pairsWithin) / pairsAll,
+    shares: { general: G * G / varX, specific: Sk.map(v => v * v / varX), error: errTotal / varX },
+    facets
+  };
+}
+
+// Standardized coefficient alpha from a correlation matrix
+function alphaStd(R) {
+  let s = 0;
+  for (let i = 0; i < P; i++) for (let j = 0; j < P; j++) if (i !== j) s += R[i][j];
+  const rbar = s / (P * (P - 1));
+  return P * rbar / (1 + (P - 1) * rbar);
+}
+
+// =============================================================
+// RENDERING HELPERS
+// =============================================================
+function colorScale(val, maxAbs = 1.0) {
+  // Diverging: teal (negative) -> dark -> orange (positive)
+  const t = Math.max(-1, Math.min(1, val / maxAbs));
+  if (t >= 0) {
+    return `rgb(${Math.round(15 + t * 234)},${Math.round(17 + t * 98)},${Math.round(36 - t * 14)})`;
+  }
+  const s = -t;
+  return `rgb(${Math.round(15 + s * 30)},${Math.round(17 + s * 195)},${Math.round(36 + s * 155)})`;
+}
+function textColor(val, maxAbs = 1.0) {
+  return Math.abs(val / maxAbs) > 0.5 ? '#0f1117' : '#c9cdd8';
+}
+
+function renderHeatmap(containerId, M, opts = {}) {
+  const cell = opts.cellSize || 34, lab = 30, n = M.length, maxAbs = opts.maxAbs || 1;
+  const w = lab + n * cell;
+  const mono = 'font-family="var(--mono)"';
+  let svg = `<svg width="${w}" height="${w}" viewBox="0 0 ${w} ${w}" xmlns="http://www.w3.org/2000/svg">`;
+  for (let j = 0; j < n; j++) {
+    const col = FACETS[FACET_OF[j]].color;
+    svg += `<text x="${lab + j * cell + cell / 2}" y="${lab - 8}" text-anchor="middle" ${mono} font-size="11" fill="${col}">${ITEMS[j]}</text>`;
+    svg += `<text x="${lab - 6}" y="${lab + j * cell + cell / 2 + 4}" text-anchor="end" ${mono} font-size="11" fill="${col}">${ITEMS[j]}</text>`;
+  }
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < n; j++) {
+      const v = M[i][j], x = lab + j * cell, y = lab + i * cell;
+      svg += `<rect x="${x + 1}" y="${y + 1}" width="${cell - 2}" height="${cell - 2}" rx="2" fill="${i === j && !opts.showDiag ? 'var(--bg-elevated)' : colorScale(v, maxAbs)}"/>`;
+      if (i !== j || opts.showDiag)
+        svg += `<text x="${x + cell / 2}" y="${y + cell / 2 + 4}" text-anchor="middle" ${mono} font-size="${opts.fontSize || 10}" fill="${textColor(v, maxAbs)}">${opts.digits === 3 ? f3(v) : f2(v)}</text>`;
+    }
+  // Facet block outlines
+  for (let k = 0; k < K; k++)
+    svg += `<rect x="${lab + 3 * k * cell}" y="${lab + 3 * k * cell}" width="${3 * cell}" height="${3 * cell}" fill="none" stroke="var(--text-dim)" stroke-width="1" opacity="0.5" rx="3"/>`;
+  svg += '</svg>';
+  document.getElementById(containerId).innerHTML = svg;
+}
+
+// Stacked horizontal bar from [{v, color}] segments (v as shares summing to ≤ 1)
+function vbar(label, segs, note = '') {
+  const parts = segs.map(s => `<span style="width:${(100 * Math.max(0, s.v)).toFixed(2)}%;background:${s.color};" title="${s.title || ''}"></span>`).join('');
+  return `<div class="vbar-row"><span class="vbar-label">${label}</span><div class="vbar">${parts}</div><span class="vbar-note">${note}</span></div>`;
+}
+
+function legendHTML(items) {
+  return items.map(([color, label]) => `<span><span class="fs-swatch" style="background:${color};"></span>${label}</span>`).join('');
+}
+
+// Slider row markup; oninput handler gets (key, value)
+function sliderRow(id, label, min, max, value, handler, cls = '') {
+  return `<div class="slider-row">
+    <span class="slider-label">${label}</span>
+    <input type="range" class="${cls}" min="${min}" max="${max}" step="0.01" value="${value}" id="${id}" oninput="${handler}">
+    <span class="slider-val" id="${id}-val">${f2(value)}</span>
+  </div>`;
+}
+
+// =============================================================
+// SECTION 1: ONE DOMAIN, THREE STRUCTURES
+// =============================================================
+let s1 = { lambda: [0.75, 0.70, 0.65], gamma: [0.80, 0.70, 0.75] };
+
+function s1ItemLoadings() {
+  return ITEMS.map((_, i) => Math.min(0.95, s1.lambda[FACET_OF[i]] + OFFSETS[i % 3]));
+}
+
+function createSection1() {
+  document.getElementById('fs-items').innerHTML = ITEMS.map((it, i) =>
+    `<div><span class="m" style="color:${FACETS[FACET_OF[i]].color};">${it}</span>${STEMS[i]}</div>`).join('');
+  document.getElementById('s1-sliders-lambda').innerHTML = FACETS.map((f, k) =>
+    sliderRow(`s1-l${k}`, f.short, 0.40, 0.90, s1.lambda[k], 'onSection1()')).join('');
+  document.getElementById('s1-sliders-gamma').innerHTML = FACETS.map((f, k) =>
+    sliderRow(`s1-g${k}`, f.short, 0.20, 0.95, s1.gamma[k], 'onSection1()')).join('');
+}
+
+function onSection1() {
+  s1.lambda = [0, 1, 2].map(k => parseFloat(document.getElementById(`s1-l${k}`).value));
+  s1.gamma = [0, 1, 2].map(k => parseFloat(document.getElementById(`s1-g${k}`).value));
+  updateSection1();
+  updateSection3();
+}
+
+function updateSection1() {
+  [0, 1, 2].forEach(k => {
+    document.getElementById(`s1-l${k}-val`).textContent = f2(s1.lambda[k]);
+    document.getElementById(`s1-g${k}-val`).textContent = f2(s1.gamma[k]);
+  });
+  const lam = s1ItemLoadings();
+  const ho = hoParams(lam, s1.gamma);
+  const R = impliedCorr(ho.L, ho.Phi);
+
+  renderStructure('diag-cf', 'cf', { lam, Phi: ho.Phi });
+  renderStructure('diag-ho', 'ho', { lam, gamma: s1.gamma });
+  renderStructure('diag-bf', 'bf', { gen: ho.gen, spec: ho.spec });
+
+  // One unbreakable group per facet, so lines wrap between facets only
+  const byFacet = a => [0, 1, 2].map(k =>
+    `<span style="white-space:nowrap;">${FACETS[k].short} ${a.slice(3 * k, 3 * k + 3).map(f2).join(' ')}</span>`).join(' · ');
+  document.getElementById('params-cf').innerHTML =
+    `<b>Loadings</b> ${byFacet(lam)}<br><b>φ</b> <span style="white-space:nowrap;">Anx–Dep ${f2(ho.Phi[0][1])}</span> · <span style="white-space:nowrap;">Anx–Vul ${f2(ho.Phi[0][2])}</span> · <span style="white-space:nowrap;">Dep–Vul ${f2(ho.Phi[1][2])}</span>`;
+  document.getElementById('params-ho').innerHTML =
+    `<b>Loadings</b> ${byFacet(lam)}<br><b>γ (on N)</b> Anx ${f2(s1.gamma[0])} · Dep ${f2(s1.gamma[1])} · Vul ${f2(s1.gamma[2])}`;
+  document.getElementById('params-bf').innerHTML =
+    `<b>General</b> ${byFacet(ho.gen)}<br><b>Specific</b> ${byFacet(ho.spec)}`;
+
+  renderHeatmap('heatmap-s1', R);
+  const rows = [
+    ['Correlated factors', '21 parameters · df 24 · χ² 0'],
+    ['Higher-order', '21 parameters · df 24 · χ² 0'],
+    ['Bifactor', '27 parameters · df 18 · χ² 0']
+  ];
+  document.getElementById('s1-fit').innerHTML = rows.map(([a, b]) =>
+    `<div class="readout-row"><span class="readout-label">${a}</span><span class="readout-val">${b}</span></div>`).join('');
+}
+
+// Path diagrams. Items in a row; facet factors above; N above (higher-order)
+// or below (bifactor). Line width encodes loading size.
+function renderStructure(containerId, type, prm) {
+  const W = 300, H = type === 'cf' ? 160 : 215;
+  const itemY = type === 'ho' ? 168 : 112, facetY = type === 'ho' ? 112 : 56;
+  const ix = i => 18 + i * 33;
+  const fx = k => ix(3 * k + 1);
+  const width = l => (0.6 + 3.4 * Math.abs(l)).toFixed(2);
+  const mono = 'font-family="var(--mono)"';
+  const halo = 'paint-order="stroke" stroke="var(--bg-elevated)" stroke-width="3" stroke-linejoin="round"';
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+
+  const circle = (x, y, label, color, dashed) =>
+    `<circle cx="${x}" cy="${y}" r="17" fill="var(--bg-surface)" stroke="${color}" stroke-width="1.8"${dashed ? ' stroke-dasharray="3,2"' : ''}/>` +
+    `<text x="${x}" y="${y + 4}" text-anchor="middle" ${mono} font-size="10" font-weight="600" fill="${color}">${label}</text>`;
+
+  // Edges first, so nodes sit on top
+  if (type === 'cf') {
+    const arcs = [[0, 1, 18], [1, 2, 18], [0, 2, -6]];
+    arcs.forEach(([a, b, cy]) => {
+      const x1 = fx(a), x2 = fx(b), mx = (x1 + x2) / 2;
+      svg += `<path d="M ${x1} ${facetY - 17} Q ${mx} ${cy} ${x2} ${facetY - 17}" fill="none" stroke="var(--text-dim)" stroke-width="${width(prm.Phi[a][b])}" opacity="0.7"/>`;
+    });
+    arcs.forEach(([a, b, cy]) => {
+      const mx = (fx(a) + fx(b)) / 2;
+      const ly = (2 * (facetY - 17) + 2 * cy) / 4 + 3;
+      svg += `<text x="${mx}" y="${ly}" text-anchor="middle" ${mono} font-size="9" fill="var(--text-dim)" ${halo}>${f2(prm.Phi[a][b])}</text>`;
+    });
+  }
+  if (type === 'ho') {
+    const nx = 150, ny = 26;
+    for (let k = 0; k < K; k++) {
+      svg += `<line x1="${nx}" y1="${ny + 17}" x2="${fx(k)}" y2="${facetY - 17}" stroke="${GENERAL_COLOR}" stroke-width="${width(prm.gamma[k])}" opacity="0.8"/>`;
+      svg += `<text x="${(nx + fx(k)) / 2 + (k === 1 ? 10 : 0)}" y="${(ny + facetY) / 2 + (k === 1 ? 0 : -4)}" text-anchor="middle" ${mono} font-size="9" fill="var(--text-dim)" ${halo}>${f2(prm.gamma[k])}</text>`;
+    }
+    svg += circle(nx, ny, 'N', GENERAL_COLOR);
+  }
+  // Facet → item edges (facet factors or specific factors)
+  for (let i = 0; i < P; i++) {
+    const k = FACET_OF[i];
+    const l = type === 'bf' ? prm.spec[i] : prm.lam[i];
+    svg += `<line x1="${fx(k)}" y1="${facetY + 17}" x2="${ix(i)}" y2="${itemY - 10}" stroke="${FACETS[k].color}" stroke-width="${width(l)}" opacity="0.8"/>`;
+  }
+  if (type === 'bf') {
+    const nx = 150, ny = 186;
+    for (let i = 0; i < P; i++)
+      svg += `<line x1="${nx}" y1="${ny - 17}" x2="${ix(i)}" y2="${itemY + 10}" stroke="${GENERAL_COLOR}" stroke-width="${width(prm.gen[i])}" opacity="0.8"/>`;
+    svg += circle(nx, ny, 'N', GENERAL_COLOR);
+  }
+  for (let k = 0; k < K; k++)
+    svg += circle(fx(k), facetY, FACETS[k].short + (type === 'bf' ? '*' : ''), FACETS[k].color, type === 'bf');
+  for (let i = 0; i < P; i++) {
+    svg += `<rect x="${ix(i) - 13}" y="${itemY - 10}" width="26" height="20" rx="3" fill="var(--bg-surface)" stroke="var(--border)" stroke-width="1.2"/>`;
+    svg += `<text x="${ix(i)}" y="${itemY + 4}" text-anchor="middle" ${mono} font-size="10" fill="var(--text)">${ITEMS[i]}</text>`;
+  }
+  svg += '</svg>';
+  document.getElementById(containerId).innerHTML = svg;
+}
+
+// =============================================================
+// SECTION 2: NESTING (PROPORTIONALITY)
+// =============================================================
+// Base population: the Schmid–Leiman bifactor of Section 1's defaults. The
+// sliders replace the three Anxiety items' specific loadings.
+const S2_BASE = hoParams([0.80, 0.75, 0.70, 0.75, 0.70, 0.65, 0.70, 0.65, 0.60], [0.80, 0.70, 0.75]);
+const S2_PRESETS = {
+  proportional: S2_BASE.spec.slice(0, 3),
+  uneven: [0.70, 0.45, 0.10]
+};
+let s2Spec = S2_PRESETS.proportional.slice();
+
+function createSection2() {
+  document.getElementById('s2-sliders').innerHTML = [0, 1, 2].map(i =>
+    sliderRow(`s2-s${i}`, ITEMS[i], 0, maxSpecific(S2_BASE.gen[i]), s2Spec[i], 'onSection2()')).join('');
+}
+function maxSpecific(g) { return Math.floor(100 * Math.sqrt(0.95 - g * g)) / 100; }
+
+function onSection2() {
+  s2Spec = [0, 1, 2].map(i => parseFloat(document.getElementById(`s2-s${i}`).value));
+  setActive('#s2-presets', 's2', null);
+  updateSection2();
+}
+function s2Preset(key) {
+  s2Spec = S2_PRESETS[key].slice();
+  s2Spec.forEach((v, i) => { document.getElementById(`s2-s${i}`).value = v; });
+  setActive('#s2-presets', 's2', key);
+  updateSection2();
+}
+function setActive(container, attr, key) {
+  document.querySelectorAll(`${container} .scenario-btn`).forEach(b =>
+    b.classList.toggle('active', b.dataset[attr] === key));
+}
+
+function section2Population(specA) {
+  const spec = S2_BASE.spec.slice();
+  specA.forEach((v, i) => { spec[i] = v; });
+  return { gen: S2_BASE.gen, spec, R: bifactorCorr(S2_BASE.gen, spec) };
+}
+
+function updateSection2() {
+  s2Spec.forEach((v, i) => { document.getElementById(`s2-s${i}-val`).textContent = f2(v); });
+  const pop = section2Population(s2Spec);
+  const fit = fitML(pop.R, CF_SPEC);
+  const pf = populationFit(pop.R, fit);
+  const resid = pop.R.map((row, i) => row.map((v, j) => v - fit.Sigma[i][j]));
+  renderHeatmap('heatmap-s2', resid, { maxAbs: 0.1, digits: 3, fontSize: 9 });
+  renderRatioPlot(pop);
+
+  // Second-order loadings implied by the fitted facet correlations (just-identified)
+  const ph = fit.Phi;
+  const g2 = [ph[0][1] * ph[0][2] / ph[1][2], ph[0][1] * ph[1][2] / ph[0][2], ph[0][2] * ph[1][2] / ph[0][1]];
+  const gTxt = g2.map(v => (v > 1 ? `<span style="color:var(--red);">${f2(Math.sqrt(v))}</span>` : f2(Math.sqrt(Math.max(0, v))))).join(' · ');
+  const fitCol = pf.rmsea < 0.005 ? 'var(--teal)' : pf.rmsea < 0.05 ? 'var(--orange)' : 'var(--red)';
+  const rows = [
+    ['Correlated factors / higher-order', '', ''],
+    ['RMSEA (population)', `<span style="color:${fitCol};">${f3(pf.rmsea)}</span>`, 'sub'],
+    ['CFI (population)', f3(pf.cfi), 'sub'],
+    ['SRMR', f3(pf.srmr), 'sub'],
+    ['γ implied by fitted φ', gTxt, 'sub'],
+    ['Bifactor', '<span style="color:var(--teal);">exact fit</span>', '']
+  ];
+  document.getElementById('s2-fit').innerHTML = rows.map(([a, b, cls]) =>
+    `<div class="readout-row ${cls}"><span class="readout-label">${a}</span><span class="readout-val">${b}</span></div>`).join('');
+  return pf;
+}
+
+function renderRatioPlot(pop) {
+  const w = 260, h = 260, pad = 36, hi = 0.8;
+  const pw = w - pad - 10, ph = h - pad - 10;
+  const sx = v => pad + v / hi * pw, sy = v => 10 + ph - v / hi * ph;
+  const mono = 'font-family="var(--mono)"';
+  let svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<rect x="${pad}" y="10" width="${pw}" height="${ph}" fill="var(--bg-elevated)" rx="2"/>`;
+  // Higher-order ratio line per facet: λ_s / λ_g = √(1 − γ²) / γ
+  [0.80, 0.70, 0.75].forEach((g, k) => {
+    const ratio = Math.sqrt(1 - g * g) / g;
+    const xEnd = Math.min(hi, hi / ratio);
+    svg += `<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(xEnd)}" y2="${sy(ratio * xEnd)}" stroke="${FACETS[k].color}" stroke-width="1.2" stroke-dasharray="4,3" opacity="0.7"/>`;
+  });
+  // Items
+  for (let i = P - 1; i >= 0; i--) {
+    const k = FACET_OF[i], x = sx(pop.gen[i]), y = sy(pop.spec[i]);
+    svg += `<circle cx="${x}" cy="${y}" r="${k === 0 ? 5 : 3.5}" fill="${FACETS[k].color}" opacity="${k === 0 ? 1 : 0.6}"/>`;
+    if (k === 0) svg += `<text x="${x + 8}" y="${y + 4}" ${mono} font-size="10" fill="var(--text)">${ITEMS[i]}</text>`;
+  }
+  [0, 0.4, 0.8].forEach(v => {
+    svg += `<text x="${sx(v)}" y="${h - 14}" text-anchor="middle" ${mono} font-size="9" fill="var(--text-dim)">${v === 0 ? '0' : f2(v)}</text>`;
+    svg += `<text x="${pad - 5}" y="${sy(v) + 3}" text-anchor="end" ${mono} font-size="9" fill="var(--text-dim)">${v === 0 ? '0' : f2(v)}</text>`;
+  });
+  svg += `<text x="${pad + pw / 2}" y="${h - 2}" text-anchor="middle" ${mono} font-size="10" fill="var(--text-dim)">general loading</text>`;
+  svg += `<text x="10" y="${10 + ph / 2}" text-anchor="middle" ${mono} font-size="10" fill="var(--text-dim)" transform="rotate(-90, 10, ${10 + ph / 2})">specific loading</text>`;
+  svg += '</svg>';
+  document.getElementById('s2-ratio').innerHTML = svg;
+}
+
+// =============================================================
+// SECTION 3: WHAT EACH FACTOR MEANS
+// =============================================================
+function updateSection3() {
+  const lam = s1ItemLoadings();
+  const ho = hoParams(lam, s1.gamma);
+
+  // Item variance decompositions
+  let cf = '', bf = '';
+  for (let i = 0; i < P; i++) {
+    const k = FACET_OF[i];
+    cf += vbar(ITEMS[i], [{ v: lam[i] ** 2, color: FACETS[k].color }], pct(lam[i] ** 2));
+    bf += vbar(ITEMS[i], [{ v: ho.gen[i] ** 2, color: GENERAL_COLOR }, { v: ho.spec[i] ** 2, color: FACETS[k].color }],
+      pct(ho.gen[i] ** 2 + ho.spec[i] ** 2));
+  }
+  document.getElementById('s3-bars-cf').innerHTML = cf;
+  document.getElementById('s3-legend').innerHTML = legendHTML([[GENERAL_COLOR, 'N'],
+    ...FACETS.map(f => [f.color, f.name + ' (facet factor, or specific factor in the bifactor)']), [ERROR_COLOR, 'unique']]);
+  document.getElementById('s3-bars-bf').innerHTML = bf;
+
+  // Outcome Y = bN·N + bA·(Anxiety-specific) + e, with bN² + bA² ≤ 1
+  const bnEl = document.getElementById('s3-bn'), baEl = document.getElementById('s3-ba');
+  let bN = parseFloat(bnEl.value), bA = parseFloat(baEl.value);
+  if (bN * bN + bA * bA > 0.95) { bA = Math.sqrt(0.95 - bN * bN); baEl.value = bA; }
+  document.getElementById('s3-bn-val').textContent = f2(bN);
+  document.getElementById('s3-ba-val').textContent = f2(bA);
+
+  const g = s1.gamma;
+  const cfCorr = [bN * g[0] + bA * Math.sqrt(1 - g[0] * g[0]), bN * g[1], bN * g[2]];
+  const bfCorr = [bN, bA, 0, 0];
+  const bar = (label, v, color) =>
+    `<div class="cbar-row"><span class="cbar-label">${label}</span><div class="cbar-track"><span style="left:0;width:${(100 * Math.max(0, v)).toFixed(1)}%;background:${color};"></span></div><span class="cbar-val">${f2(v)}</span></div>`;
+  document.getElementById('s3-corr-cf').innerHTML = FACETS.map((f, k) => bar(f.short, cfCorr[k], f.color)).join('');
+  document.getElementById('s3-corr-bf').innerHTML =
+    bar('N', bfCorr[0], GENERAL_COLOR) + FACETS.map((f, k) => bar(f.short + '*', bfCorr[k + 1], f.color)).join('');
+}
+
+// =============================================================
+// SECTION 4: FIT CANNOT PICK THE STRUCTURE (lavaan simulation)
+// =============================================================
+// lavaan 0.6.21 simulation, 1000 samples per cell; generated by /code/factor-structures-fit-comparison.R
+const FIT_SIM = {
+  reps: 1000,
+  cfi_breaks: [-0.01,-0.0075,-0.005,-0.0025,0,0.0025,0.005,0.0075,0.01,0.0125,0.015,0.0175,0.02,0.0225,0.025,0.0275,0.03,0.0325,0.035,0.0375,0.04,0.0425,0.045,0.0475,0.05],
+  bic_breaks: [-60,-55,-50,-45,-40,-35,-30,-25,-20,-15,-10,-5,0,5,10,15,20,25,30,35,40,45,50,55,60],
+  cells: [
+    {"truth":"exact","n":200,"reps":995,"bf_higher_cfi":0.325,"bf_cfi_by_01":0.061,"bf_lower_rmsea":0.253,"bf_lower_aic":0.077,"bf_lower_bic":0,"lrt_sig":0.061,"bf_improper":0.084,"cf_cfi_mean":0.994,"bf_cfi_mean":0.995,"cf_rmsea_mean":0.017,"bf_rmsea_mean":0.017,"cf_cfi_ge95":0.999,"cf_rmsea_le06":0.979,"d_cfi_hist":[26,46,80,105,505,77,54,41,20,19,5,6,3,4,1,1,1,1,0,0,0,0,0,0],"d_bic_hist":[0,0,0,0,0,0,0,0,0,0,0,0,0,1,11,70,315,544,54,0,0,0,0,0]},
+    {"truth":"small","n":200,"reps":992,"bf_higher_cfi":0.671,"bf_cfi_by_01":0.272,"bf_lower_rmsea":0.551,"bf_lower_aic":0.337,"bf_lower_bic":0.002,"lrt_sig":0.296,"bf_improper":0.081,"cf_cfi_mean":0.987,"bf_cfi_mean":0.993,"cf_rmsea_mean":0.034,"bf_rmsea_mean":0.027,"cf_cfi_ge95":0.992,"cf_rmsea_le06":0.864,"d_cfi_hist":[2,19,48,92,281,120,78,82,87,56,40,28,24,10,4,8,5,4,2,0,1,0,1,0],"d_bic_hist":[0,0,0,0,0,0,0,0,0,0,0,2,4,26,75,239,352,283,11,0,0,0,0,0]},
+    {"truth":"moderate","n":200,"reps":999,"bf_higher_cfi":0.977,"bf_cfi_by_01":0.688,"bf_lower_rmsea":0.775,"bf_lower_aic":0.809,"bf_lower_bic":0.074,"lrt_sig":0.777,"bf_improper":0.05,"cf_cfi_mean":0.959,"bf_cfi_mean":0.975,"cf_rmsea_mean":0.082,"bf_rmsea_mean":0.072,"cf_cfi_ge95":0.706,"cf_rmsea_le06":0.132,"d_cfi_hist":[0,0,5,17,36,52,92,110,86,113,91,92,67,58,56,33,30,18,10,6,10,6,7,4],"d_bic_hist":[0,0,1,0,0,0,0,0,2,9,20,42,105,159,240,236,151,34,0,0,0,0,0,0]},
+    {"truth":"bifactor","n":200,"reps":986,"bf_higher_cfi":0.991,"bf_cfi_by_01":0.944,"bf_lower_rmsea":0.99,"bf_lower_aic":0.975,"bf_lower_bic":0.413,"lrt_sig":0.971,"bf_improper":0.219,"cf_cfi_mean":0.965,"bf_cfi_mean":0.996,"cf_rmsea_mean":0.069,"bf_rmsea_mean":0.017,"cf_cfi_ge95":0.823,"cf_rmsea_le06":0.28,"d_cfi_hist":[0,0,0,0,18,10,15,12,22,44,47,62,49,64,61,65,71,65,58,53,56,37,36,141],"d_bic_hist":[0,1,0,1,3,3,6,17,30,63,113,170,195,187,120,58,17,2,0,0,0,0,0,0]},
+    {"truth":"exact","n":500,"reps":1000,"bf_higher_cfi":0.292,"bf_cfi_by_01":0.004,"bf_lower_rmsea":0.217,"bf_lower_aic":0.059,"bf_lower_bic":0,"lrt_sig":0.044,"bf_improper":0.001,"cf_cfi_mean":0.998,"bf_cfi_mean":0.998,"cf_rmsea_mean":0.01,"bf_rmsea_mean":0.011,"cf_cfi_ge95":1,"cf_rmsea_le06":1,"d_cfi_hist":[0,0,53,213,624,75,24,7,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"d_bic_hist":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,5,45,252,584,113,0,0,0,0]},
+    {"truth":"small","n":500,"reps":1000,"bf_higher_cfi":0.922,"bf_cfi_by_01":0.211,"bf_lower_rmsea":0.817,"bf_lower_aic":0.698,"bf_lower_bic":0.01,"lrt_sig":0.668,"bf_improper":0.002,"cf_cfi_mean":0.988,"bf_cfi_mean":0.995,"cf_rmsea_mean":0.037,"bf_rmsea_mean":0.026,"cf_cfi_ge95":1,"cf_rmsea_le06":0.982,"d_cfi_hist":[0,0,0,40,181,197,225,146,112,58,21,13,4,1,1,0,0,1,0,0,0,0,0,0],"d_bic_hist":[0,0,0,0,0,0,0,0,1,1,3,5,18,50,126,197,288,217,93,1,0,0,0,0]},
+    {"truth":"moderate","n":500,"reps":1000,"bf_higher_cfi":1,"bf_cfi_by_01":0.83,"bf_lower_rmsea":0.912,"bf_lower_aic":0.999,"bf_lower_bic":0.513,"lrt_sig":0.998,"bf_improper":0.001,"cf_cfi_mean":0.961,"bf_cfi_mean":0.976,"cf_rmsea_mean":0.082,"bf_rmsea_mean":0.073,"cf_cfi_ge95":0.872,"cf_rmsea_le06":0.017,"d_cfi_hist":[0,0,0,0,1,14,58,97,161,154,167,130,98,71,25,12,7,2,2,0,1,0,0,0],"d_bic_hist":[0,2,1,1,4,3,13,33,67,96,133,160,149,156,102,58,21,1,0,0,0,0,0,0]},
+    {"truth":"bifactor","n":500,"reps":1000,"bf_higher_cfi":1,"bf_cfi_by_01":0.999,"bf_lower_rmsea":1,"bf_lower_aic":1,"bf_lower_bic":0.986,"lrt_sig":1,"bf_improper":0.028,"cf_cfi_mean":0.964,"bf_cfi_mean":0.999,"cf_rmsea_mean":0.071,"bf_rmsea_mean":0.01,"cf_cfi_ge95":0.908,"cf_rmsea_le06":0.144,"d_cfi_hist":[0,0,0,0,0,0,0,1,5,6,15,31,57,58,87,95,101,85,97,93,74,59,45,91],"d_bic_hist":[72,57,55,84,109,105,115,122,91,87,60,29,8,4,2,0,0,0,0,0,0,0,0,0]},
+    {"truth":"exact","n":1000,"reps":1000,"bf_higher_cfi":0.283,"bf_cfi_by_01":0,"bf_lower_rmsea":0.218,"bf_lower_aic":0.072,"bf_lower_bic":0,"lrt_sig":0.059,"bf_improper":0,"cf_cfi_mean":0.999,"bf_cfi_mean":0.999,"cf_rmsea_mean":0.007,"bf_rmsea_mean":0.007,"cf_cfi_ge95":1,"cf_rmsea_le06":1,"d_cfi_hist":[0,0,0,263,705,27,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"d_bic_hist":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,11,77,292,586,32,0,0,0]},
+    {"truth":"small","n":1000,"reps":1000,"bf_higher_cfi":0.994,"bf_cfi_by_01":0.137,"bf_lower_rmsea":0.94,"bf_lower_aic":0.936,"bf_lower_bic":0.083,"lrt_sig":0.926,"bf_improper":0,"cf_cfi_mean":0.989,"bf_cfi_mean":0.995,"cf_rmsea_mean":0.037,"bf_rmsea_mean":0.027,"cf_cfi_ge95":1,"cf_rmsea_le06":0.998,"d_cfi_hist":[0,0,0,4,90,271,331,167,95,30,10,2,0,0,0,0,0,0,0,0,0,0,0,0],"d_bic_hist":[0,0,0,0,0,0,0,1,5,11,17,49,67,95,199,209,175,112,54,6,0,0,0,0]},
+    {"truth":"moderate","n":1000,"reps":1000,"bf_higher_cfi":1,"bf_cfi_by_01":0.908,"bf_lower_rmsea":0.963,"bf_lower_aic":1,"bf_lower_bic":0.964,"lrt_sig":1,"bf_improper":0,"cf_cfi_mean":0.961,"bf_cfi_mean":0.976,"cf_rmsea_mean":0.082,"bf_rmsea_mean":0.073,"cf_cfi_ge95":0.943,"cf_rmsea_le06":0,"d_cfi_hist":[0,0,0,0,0,1,13,78,172,237,224,151,80,28,14,2,0,0,0,0,0,0,0,0],"d_bic_hist":[56,37,60,79,95,108,100,123,106,96,61,43,26,5,3,2,0,0,0,0,0,0,0,0]},
+    {"truth":"bifactor","n":1000,"reps":1000,"bf_higher_cfi":1,"bf_cfi_by_01":1,"bf_lower_rmsea":1,"bf_lower_aic":1,"bf_lower_bic":1,"lrt_sig":1,"bf_improper":0.001,"cf_cfi_mean":0.965,"bf_cfi_mean":0.999,"cf_rmsea_mean":0.071,"bf_rmsea_mean":0.008,"cf_cfi_ge95":0.981,"cf_rmsea_le06":0.056,"d_cfi_hist":[0,0,0,0,0,0,0,0,0,0,1,4,12,51,68,105,141,158,158,112,89,49,25,27],"d_bic_hist":[920,35,24,11,8,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+  ]
+};
+
+const S4_TRUTHS = [
+  { key: 'exact',    label: 'Correlated factors, exact',  title: 'Correlated factors, exact' },
+  { key: 'small',    label: '+ cross-loadings of .15',    title: 'Correlated factors + cross-loadings of .15' },
+  { key: 'moderate', label: '+ cross-loadings of .30',    title: 'Correlated factors + cross-loadings of .30' },
+  { key: 'bifactor', label: 'Bifactor, non-proportional', title: 'Bifactor, non-proportional' }
+];
+const S4_NS = [200, 500, 1000];
+const S4_CRITERIA = [
+  { key: 'lrt_sig',        label: 'χ² difference test' },
+  { key: 'bf_cfi_by_01',   label: 'CFI ≥ .01 higher' },
+  { key: 'bf_lower_rmsea', label: 'Lower RMSEA' },
+  { key: 'bf_lower_aic',   label: 'Lower AIC' },
+  { key: 'bf_lower_bic',   label: 'Lower BIC' }
+];
+let s4 = { crit: 'lrt_sig', truth: 'small', n: 500 };
+
+function s4Cell(truth, n) {
+  return FIT_SIM.cells.find(c => c.truth === truth && c.n === n);
+}
+
+function initSection4() {
+  document.getElementById('s4-criteria').innerHTML = S4_CRITERIA.map(c =>
+    `<button class="btn scenario-btn" data-s4="${c.key}" onclick="s4SetCriterion('${c.key}')">${c.label}</button>`).join('');
+  s4SetCriterion(s4.crit);
+}
+function s4SetCriterion(key) {
+  s4.crit = key;
+  setActive('#s4-criteria', 's4', key);
+  renderSection4();
+}
+function s4Select(truth, n) {
+  s4.truth = truth;
+  s4.n = n;
+  renderSection4();
+}
+
+function renderSection4() {
+  // Results grid. Orange: the bifactor model is preferred although the truth is
+  // a correlated-factors model; teal: preferred when it is the truth.
+  let html = '<table class="sim-grid"><thead><tr><th>Population</th>' +
+    S4_NS.map(n => `<th>N = ${n.toLocaleString('en-US')}</th>`).join('') + '</tr></thead><tbody>';
+  S4_TRUTHS.forEach(t => {
+    html += `<tr><td>${t.label}</td>`;
+    S4_NS.forEach(n => {
+      const c = s4Cell(t.key, n), v = c[s4.crit];
+      const hue = t.key === 'bifactor' ? 'var(--teal)' : 'var(--orange)';
+      const sel = t.key === s4.truth && n === s4.n ? ' selected' : '';
+      html += `<td><button class="sim-cell${sel}" style="background:color-mix(in srgb, ${hue} ${Math.round(55 * v)}%, transparent);"
+        onclick="s4Select('${t.key}', ${n})">${Math.round(100 * v)}%</button></td>`;
+    });
+    html += '</tr>';
+  });
+  document.getElementById('s4-grid').innerHTML = html + '</tbody></table>';
+
+  const c = s4Cell(s4.truth, s4.n);
+  const truth = S4_TRUTHS.find(t => t.key === s4.truth).title;
+  document.getElementById('s4-hist-title').textContent = `${truth}, N = ${s4.n.toLocaleString('en-US')}`;
+  document.getElementById('s4-hist').innerHTML =
+    histogramSVG(c.d_cfi_hist, FIT_SIM.cfi_breaks, c.reps, 'ΔCFI (bifactor − correlated factors)', [0, 0.01], v => (v === 0 ? '0' : f2(v))) +
+    histogramSVG(c.d_bic_hist, FIT_SIM.bic_breaks, c.reps, 'ΔBIC (negative favors the bifactor model)', [0], v => (v < 0 ? '−' : '') + Math.abs(v));
+
+  const rows = [
+    ['Samples analysed', `${c.reps.toLocaleString('en-US')} of ${FIT_SIM.reps.toLocaleString('en-US')}`],
+    ['Mean CFI, correlated factors / bifactor', `${f3(c.cf_cfi_mean)} / ${f3(c.bf_cfi_mean)}`],
+    ['Mean RMSEA, correlated factors / bifactor', `${f3(c.cf_rmsea_mean)} / ${f3(c.bf_rmsea_mean)}`],
+    ['Correlated factors with CFI ≥ .95', pct(c.cf_cfi_ge95)],
+    ['Correlated factors with RMSEA ≤ .06', pct(c.cf_rmsea_le06)],
+    ['Bifactor solution improper', pct(c.bf_improper)]
+  ];
+  document.getElementById('s4-cell-stats').innerHTML = rows.map(([a, b]) =>
+    `<div class="readout-row"><span class="readout-label">${a}</span><span class="readout-val">${b}</span></div>`).join('');
+}
+
+// Histogram of precomputed bin counts; the outer bins also hold values beyond the range
+function histogramSVG(counts, breaks, total, title, refLines, fmt) {
+  const w = 300, h = 112, padL = 14, padR = 14, top = 16, padB = 22;
+  const pw = w - padL - padR, ph = h - top - padB;
+  const lo = breaks[0], hi = breaks[breaks.length - 1];
+  const sx = v => padL + (v - lo) / (hi - lo) * pw;
+  const max = Math.max(1, ...counts);
+  const mono = 'font-family="var(--mono)"';
+  let svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">`;
+  svg += `<text x="${padL}" y="10" ${mono} font-size="9" fill="var(--text-dim)">${title}</text>`;
+  counts.forEach((cnt, b) => {
+    const x0 = sx(breaks[b]), x1 = sx(breaks[b + 1]), bh = cnt / max * ph;
+    const favorsBf = refLines.length > 1 ? breaks[b] >= refLines[1] : breaks[b + 1] <= 0;
+    svg += `<rect x="${x0 + 0.5}" y="${top + ph - bh}" width="${Math.max(0, x1 - x0 - 1)}" height="${bh}" fill="${favorsBf ? 'var(--orange)' : 'var(--text-dim)'}" opacity="${favorsBf ? 0.9 : 0.5}">
+      <title>${fmt(breaks[b])} to ${fmt(breaks[b + 1])}: ${cnt} samples (${pct(cnt / total)})</title></rect>`;
+  });
+  refLines.forEach(v => {
+    svg += `<line x1="${sx(v)}" y1="${top - 2}" x2="${sx(v)}" y2="${top + ph}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3,2"/>`;
+  });
+  svg += `<line x1="${padL}" y1="${top + ph}" x2="${w - padR}" y2="${top + ph}" stroke="var(--border)"/>`;
+  const ticks = refLines.length > 1 ? [lo, 0, 0.01, 0.03, hi] : [lo, -30, 0, 30, hi];
+  ticks.forEach(v => {
+    svg += `<text x="${sx(v)}" y="${h - 8}" text-anchor="middle" ${mono} font-size="9" fill="var(--text-dim)">${fmt(v)}</text>`;
+  });
+  return svg + '</svg>';
+}
+
+// =============================================================
+// SECTIONS 5 & 6: BIFACTOR INDICES
+// =============================================================
+const S5_PRESETS = {
+  general:  { gen: [0.70, 0.65, 0.65], spec: [0.25, 0.25, 0.25] },
+  balanced: { gen: [0.60, 0.50, 0.50], spec: [0.45, 0.50, 0.45] },
+  facets:   { gen: [0.35, 0.30, 0.30], spec: [0.60, 0.65, 0.60] }
+};
+let s5 = { gen: S5_PRESETS.balanced.gen.slice(), spec: S5_PRESETS.balanced.spec.slice() };
+const S5_SUFFIXES = ['s5', 's6'];
+
+function s5ItemLoadings() {
+  const gen = ITEMS.map((_, i) => s5.gen[FACET_OF[i]] + OFFSETS[i % 3]);
+  const spec = ITEMS.map((_, i) => s5.spec[FACET_OF[i]]);
+  return { gen, spec };
+}
+// Keep every item's communality at or below .95
+function s5Clamp() {
+  [0, 1, 2].forEach(k => {
+    const gMax = s5.gen[k] + OFFSETS[0];
+    const sMax = Math.sqrt(Math.max(0, 0.95 - gMax * gMax));
+    if (s5.spec[k] > sMax) s5.spec[k] = Math.floor(100 * sMax) / 100;
+  });
+}
+
+function createSection5() {
+  S5_SUFFIXES.forEach(sfx => {
+    document.getElementById(`${sfx}-controls`).innerHTML = `
+      <div class="slider-group">
+        <div class="slider-group-title">General loadings (on N)</div>
+        ${FACETS.map((f, k) => sliderRow(`${sfx}-g${k}`, f.short, 0.20, 0.85, s5.gen[k], `onSection5('${sfx}')`)).join('')}
+      </div>
+      <div class="slider-group">
+        <div class="slider-group-title">Specific loadings</div>
+        ${FACETS.map((f, k) => sliderRow(`${sfx}-s${k}`, f.short, 0, 0.75, s5.spec[k], `onSection5('${sfx}')`)).join('')}
+      </div>`;
+  });
+  const legend = legendHTML([[GENERAL_COLOR, 'N'], ...FACETS.map(f => [f.color, f.name + ' (specific)']), [ERROR_COLOR, 'error']]);
+  document.getElementById('s5-legend').innerHTML = legend;
+  document.getElementById('s6-legend').innerHTML = legend;
+}
+
+function onSection5(sfx) {
+  s5.gen = [0, 1, 2].map(k => parseFloat(document.getElementById(`${sfx}-g${k}`).value));
+  s5.spec = [0, 1, 2].map(k => parseFloat(document.getElementById(`${sfx}-s${k}`).value));
+  ['#s5-presets', '#s6-presets'].forEach(c => setActive(c, 's5', null));
+  updateSection5();
+}
+function s5Preset(key) {
+  s5 = { gen: S5_PRESETS[key].gen.slice(), spec: S5_PRESETS[key].spec.slice() };
+  ['#s5-presets', '#s6-presets'].forEach(c => setActive(c, 's5', key));
+  updateSection5();
+}
+
+function updateSection5() {
+  s5Clamp();
+  // Sync both slider sets
+  S5_SUFFIXES.forEach(sfx => [0, 1, 2].forEach(k => {
+    document.getElementById(`${sfx}-g${k}`).value = s5.gen[k];
+    document.getElementById(`${sfx}-s${k}`).value = s5.spec[k];
+    document.getElementById(`${sfx}-g${k}-val`).textContent = f2(s5.gen[k]);
+    document.getElementById(`${sfx}-s${k}-val`).textContent = f2(s5.spec[k]);
+  }));
+
+  const { gen, spec } = s5ItemLoadings();
+  const R = bifactorCorr(gen, spec);
+  const ix = bifactorIndices(gen, spec);
+  const uni = fitML(R, ONE_FACTOR_SPEC, ONE_FACTOR_STARTS);
+  const lamUni = uni.L.map(row => row[0]);
+  const arpb = lamUni.reduce((s, l, i) => s + Math.abs(l - gen[i]) / gen[i], 0) / P;
+
+  // Total-score variance bar
+  const segs = [{ v: ix.shares.general, color: GENERAL_COLOR, title: 'N' },
+    ...FACETS.map((f, k) => ({ v: ix.shares.specific[k], color: f.color, title: f.name }))];
+  document.getElementById('s5-total-bar').innerHTML =
+    vbar('Total', [...segs, { v: ix.shares.error, color: ERROR_COLOR, title: 'error' }], pct(ix.shares.general) + ' N');
+
+  const rows = [
+    ['ω (total score reliability)', f2(ix.omega)],
+    ['ω<sub>h</sub> (share due to N)', f2(ix.omegaH)],
+    ['ω<sub>h</sub> / ω (reliable variance that is N)', pct(ix.omegaH / ix.omega)],
+    ['ECV (N\'s share of common variance)', f2(ix.ecv)],
+    ['H (how well items define N)', f2(ix.H)],
+    ['PUC (correlations only N explains)', f2(ix.puc)],
+    ['ARPB (one-factor loading bias)', pct(arpb)],
+    ['α (standardized), for comparison', f2(alphaStd(R))]
+  ];
+  document.getElementById('s5-indices').innerHTML = rows.map(([a, b]) =>
+    `<div class="readout-row"><span class="readout-label">${a}</span><span class="readout-val">${b}</span></div>`).join('');
+
+  renderArpbPlot(gen, lamUni);
+  renderSection6(ix);
+  return { ix, arpb, alpha: alphaStd(R), lamUni };
+}
+
+// One-factor loadings vs general loadings, item by item
+function renderArpbPlot(gen, lamUni) {
+  const w = 300, h = 120, padL = 30, padB = 22, top = 8;
+  const ph = h - padB - top, colW = (w - padL - 6) / P;
+  const sy = v => top + ph - v * ph;
+  const mono = 'font-family="var(--mono)"';
+  let svg = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">`;
+  [0, 0.5, 1].forEach(v => {
+    svg += `<line x1="${padL}" y1="${sy(v)}" x2="${w - 6}" y2="${sy(v)}" stroke="var(--border)" stroke-width="1"/>`;
+    svg += `<text x="${padL - 5}" y="${sy(v) + 3}" text-anchor="end" ${mono} font-size="9" fill="var(--text-dim)">${v === 0 ? '0' : v === 1 ? '1' : '.5'}</text>`;
+  });
+  for (let i = 0; i < P; i++) {
+    const cx = padL + colW * (i + 0.5);
+    svg += `<line x1="${cx}" y1="${sy(gen[i])}" x2="${cx}" y2="${sy(lamUni[i])}" stroke="var(--text-dim)" stroke-width="1.5"/>`;
+    svg += `<circle cx="${cx}" cy="${sy(gen[i])}" r="4" fill="${GENERAL_COLOR}"/>`;
+    svg += `<circle cx="${cx}" cy="${sy(lamUni[i])}" r="4" fill="none" stroke="var(--text-bright)" stroke-width="1.5"/>`;
+    svg += `<text x="${cx}" y="${h - 6}" text-anchor="middle" ${mono} font-size="10" fill="${FACETS[FACET_OF[i]].color}">${ITEMS[i]}</text>`;
+  }
+  svg += '</svg>';
+  document.getElementById('s5-arpb').innerHTML = svg +
+    `<div class="fs-legend"><span><span class="fs-swatch" style="background:${GENERAL_COLOR};border-radius:50%;"></span>general loading (bifactor)</span><span>○ loading in a one-factor model</span></div>`;
+}
+
+function renderSection6(ix) {
+  document.getElementById('s6-cards').innerHTML = FACETS.map((f, k) => {
+    const fc = ix.facets[k];
+    const added = fc.prmseS > fc.prmseX;
+    const rows = [
+      ['ω<sub>s</sub> (facet score reliability)', f2(fc.omegaS)],
+      ['ω<sub>hs</sub> (due to specific factor)', f2(fc.omegaHS)],
+      ['H (specific factor)', f2(fc.H)],
+      ['PRMSE, facet score', f2(fc.prmseS)],
+      ['PRMSE, total score', f2(fc.prmseX)]
+    ];
+    return `<div class="facet-card" style="border-left-color:${f.color};">
+      <h4 style="color:${f.color};">${f.name}</h4>
+      ${vbar('Score', [{ v: fc.general, color: GENERAL_COLOR }, { v: fc.specific, color: f.color }, { v: fc.error, color: ERROR_COLOR }], pct(fc.general) + ' N')}
+      <div class="readout-rows" style="margin-top:8px;">${rows.map(([a, b]) =>
+        `<div class="readout-row"><span class="readout-label">${a}</span><span class="readout-val">${b}</span></div>`).join('')}</div>
+      <div class="verdict" style="color:${added ? 'var(--teal)' : 'var(--orange)'};">${added
+        ? 'Added value: the facet score predicts the true facet score better than the total score does.'
+        : 'No added value: the total score predicts the true facet score at least as well as the facet score does.'}</div>
+    </div>`;
+  }).join('');
+}
+
+// =============================================================
+// INITIALIZATION
+// =============================================================
+function init() {
+  createSection1();
+  updateSection1();
+  createSection2();
+  s2Preset('proportional');
+  updateSection3();
+  if (typeof initSection4 === 'function') initSection4();
+  createSection5();
+  s5Preset('balanced');
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+<!-- Info overlay -->
+<div class="info-overlay" id="info-overlay" onclick="if(event.target===this)closeInfo()">
+  <div class="info-modal">
+    <button class="info-close" onclick="closeInfo()">×</button>
+    <div id="info-modal-content"></div>
+  </div>
+</div>
+
+<script>
+// =============================================================
+// INFO POPUP CONTENT
+// =============================================================
+const infoContent = {
+  global: {
+    title: 'Why compare factor structures at all?',
+    badge: 'the big picture',
+    body: `
+      <p>Most personality inventories are scored at two levels: a domain score such as Neuroticism, and facet scores such as Anxiety, Depression and Vulnerability. Whether both levels are meaningful is a question about structure. Is there one dimension, several, or one broad dimension plus several narrower ones? Factor models make each answer explicit, and some of them testable.</p>
+      <p>This page uses three facets with three items each, the smallest design in which all three models are identified and the bifactor indices can be computed. The loadings are illustrative. Sections 1–3 show how the models relate and what they mean, Section 4 shows why fit statistics cannot settle the choice, and Sections 5–6 show what a bifactor model can say about total and facet scores.</p>
+      <p>The page assumes the basics of confirmatory factor analysis (loadings, implied correlations, fit indices), which the <a href="/visualizations/cfa/" style="color:var(--teal);">CFA visualization</a> covers. For a broad introduction to bifactor models, see <a href="https://doi.org/10.1080/00273171.2012.715555" target="_blank" rel="noopener" style="color:var(--teal);">Reise (2012)</a>.</p>
+    `
+  },
+  sec1: {
+    title: 'How can three different models reproduce the same correlations?',
+    badge: 'equivalent models',
+    body: `
+      <p>Each model implies its correlations through path tracing. In the correlated-factors model, two items from different facets correlate \\(\\lambda_i\\varphi_{kl}\\lambda_j\\). In the higher-order model the facet correlation is itself a product of loadings on N, \\(\\varphi_{kl} = \\gamma_k\\gamma_l\\), so the same correlation is \\(\\lambda_i\\gamma_k\\gamma_l\\lambda_j\\). In the bifactor model, items from different facets share only N and correlate \\(\\lambda_{g,i}\\lambda_{g,j}\\); items from the same facet also share their specific factor and correlate \\(\\lambda_{g,i}\\lambda_{g,j} + \\lambda_{s,i}\\lambda_{s,j}\\).</p>
+      <p>With the Schmid–Leiman loadings \\(\\lambda_{g,i} = \\lambda_i\\gamma_k\\) and \\(\\lambda_{s,i} = \\lambda_i\\sqrt{1-\\gamma_k^2}\\), the bifactor expressions equal the higher-order ones: across facets \\(\\lambda_i\\gamma_k \\cdot \\lambda_j\\gamma_l\\), and within a facet \\(\\lambda_i\\lambda_j(\\gamma_k^2 + 1 - \\gamma_k^2) = \\lambda_i\\lambda_j\\).</p>
+      <p><em>Counting parameters.</em> Nine items give 45 unique variances and correlations. The correlated-factors model estimates 9 loadings, 3 facet correlations and 9 residual variances: 21 parameters, df = 24. The higher-order model replaces the 3 facet correlations with 3 loadings on N, so it also has 21 parameters and df = 24. With exactly three facets its second-order part is just-identified, and the two models are equivalent: they fit every data set equally well. With four or more facets the higher-order model becomes the more restrictive of the two. The bifactor model estimates 9 general loadings, 9 specific loadings and 9 residual variances: 27 parameters, df = 18.</p>
+    `
+  },
+  sec2: {
+    title: 'What is the Schmid–Leiman transformation, and why does nesting matter?',
+    badge: 'nested models',
+    body: `
+      <p>The Schmid–Leiman transformation rewrites a higher-order solution in bifactor form. Each item's loading on N becomes its facet loading times the facet's loading on N, and its specific loading becomes its facet loading times the square root of the facet variance that N leaves unexplained. It is also how general-factor loadings, and with them \\(\\omega_h\\), are often obtained from exploratory analyses: the <code>omega</code> function in the R package psych applies it to an oblique exploratory solution.</p>
+      <p><a href="https://doi.org/10.1007/BF02294531" target="_blank" rel="noopener" style="color:var(--teal);">Yung, Thissen and McLeod (1999)</a> showed that the higher-order model is nested within the bifactor model: it is the bifactor model with the proportionality constraint shown in this section. Nesting means that the bifactor model always fits at least as well, and that a χ² difference test between the two is legitimate. It also means that a better fit for the bifactor model is, by itself, evidence against proportionality, not evidence for a general factor with direct effects on the items.</p>
+      <p>The constraint has a substantive reading. In the higher-order model N reaches the items only through the facets, so within a facet every item gets the same share of its common variance from N. The bifactor model allows, for example, one anxiety item to be a much purer marker of N than another, which is the pattern the Uneven setting creates.</p>
+      <p><em>Second-order loadings above 1.</em> With three facets, the loadings on N follow from the facet correlations by the same closed form as a one-factor model with three items: \\(\\gamma_1^2 = \\varphi_{12}\\varphi_{13}/\\varphi_{23}\\). If two facet correlations are large relative to the third, \\(\\gamma\\) exceeds 1 and the facet's residual variance is negative: a Heywood case at the second level (Section 11 of the <a href="/visualizations/cfa/#sec11" style="color:var(--teal);">CFA visualization</a>). The readout marks such values in red.</p>
+    `
+  },
+  sec3: {
+    title: 'Why does the meaning of a facet factor depend on the model?',
+    badge: 'interpretation',
+    body: `
+      <p>A latent variable is defined by what its indicators share, given the rest of the model. In the correlated-factors model nothing else claims the variance that the anxiety items share, so the Anxiety factor absorbs all of it, including the part they share with the other facets. In the bifactor model, N claims the variance shared by all nine items first, and the Anxiety factor keeps only what the anxiety items share beyond that. Same items, same name, different construct.</p>
+      <p>The difference carries over to every correlation with an outside variable. A correlated-factors Anxiety factor that predicts an outcome may do so only because it contains N; a bifactor Anxiety factor that predicts it does so over and above N. Both are legitimate questions, but they are different questions, and results from one model cannot be read as answers to the other.</p>
+      <p>In applications, specific factors are often weak. Some end up with near-zero or even negative loadings, or with meanings that shift between samples. <a href="https://doi.org/10.1037/met0000083" target="_blank" rel="noopener" style="color:var(--teal);">Eid, Geiser, Koch and Heene (2017)</a> discuss these anomalies and propose alternatives, such as the bifactor-(S−1) model, in which one facet serves as the reference for the general factor and has no specific factor of its own. For concerns about the bifactor model as a structure of psychopathology, see <a href="https://doi.org/10.1177/2167702616657069" target="_blank" rel="noopener" style="color:var(--teal);">Bonifay, Lane and Reise (2017)</a>.</p>
+    `
+  },
+  sec4: {
+    title: 'Why does the bifactor model fit so well?',
+    badge: 'fit propensity',
+    body: `
+      <p>A model's fit reflects both how well it describes the data and how flexible it is: how many different patterns of data it can fit well, whatever produced them. The second property is called <em>fit propensity</em>. <a href="https://doi.org/10.1080/00273171.2017.1309262" target="_blank" rel="noopener" style="color:var(--teal);">Bonifay and Cai (2017)</a> found the bifactor model to have particularly high fit propensity among the models they compared, and <a href="https://doi.org/10.1016/j.intell.2013.06.004" target="_blank" rel="noopener" style="color:var(--teal);">Murray and Johnson (2013)</a> showed that unmodeled complexity, such as small cross-loadings, inflates the fit of the bifactor model relative to the higher-order model.</p>
+      <p><em>The simulation.</em> Nine items in three facets, item loadings from .60 to .80 and facet loadings on N from .70 to .80 (facet correlations .53 to .60). When present, the cross-loadings were <span class="m">A₃</span> on Depression, <span class="m">D₃</span> on Vulnerability and <span class="m">V₃</span> on Anxiety, all of the same size. In the bifactor population, general loadings rise from .50 to .70 within each facet while specific loadings fall from .60 to .30. For each population and sample size, 1,000 samples were drawn from a multivariate normal distribution, and both models were fitted by maximum likelihood in lavaan, with standardized latent variables and orthogonal factors in the bifactor model. Samples in which either model failed to converge (at most 14 per 1,000) are excluded. Improper bifactor solutions are kept, as they would usually be reported, and their share is shown.</p>
+      <p><em>Reading the criteria.</em> The χ² difference test asks whether the bifactor model's six extra parameters improve fit beyond chance; it is legitimate because the models are nested. "CFI ≥ .01 higher" mimics a common rule of thumb for preferring the more complex model. AIC and BIC penalize the extra parameters, BIC more heavily as N grows.</p>
+      <p>Two patterns stand out. With omitted cross-loadings, the bifactor model is preferred more often as N grows, because its extra parameters absorb misfit that has nothing to do with a general factor. And the correlated-factors model fits "well" by conventional cutoffs in most of these samples, so a researcher comparing the two would see two acceptable models and a significant improvement for the bifactor one.</p>
+    `
+  },
+  sec5: {
+    title: 'How are the bifactor indices computed, and how should they be read?',
+    badge: 'omega hierarchical & co.',
+    body: `
+      <p>All indices here are computed from the standardized bifactor loadings, with \\(\\theta_i = 1 - \\lambda_{g,i}^2 - \\lambda_{s,i}^2\\) the residual variance of item \\(i\\). The variance of the total (sum) score implied by the model is</p>
+      <div class="formula">\\(\\sigma^2_X = \\left(\\textstyle\\sum_i \\lambda_{g,i}\\right)^2 + \\sum_k\\left(\\textstyle\\sum_{i\\in k} \\lambda_{s,i}\\right)^2 + \\sum_i \\theta_i\\)</div>
+      <p>\\(\\omega\\) is the share of \\(\\sigma^2_X\\) due to all common factors (the first two terms), and \\(\\omega_h\\) the share due to N alone (the first term). ECV is \\(\\sum\\lambda_g^2 / (\\sum\\lambda_g^2 + \\sum\\lambda_s^2)\\), N's share of the common variance summed over items rather than at the level of the total score. H (Hancock &amp; Mueller, 2001) is \\(\\left[1 + 1/\\sum \\tfrac{\\lambda_g^2}{1-\\lambda_g^2}\\right]^{-1}\\): how well an optimally weighted combination of the items could reproduce N, so it concerns factor scores rather than sum scores. PUC is the share of item pairs whose correlation only N explains, the pairs from different facets: 27 of 36 here, .75. The higher PUC, the less a one-factor model is distorted by the facets, and the less ECV matters. ARPB is the average absolute difference between an item's loading in a one-factor model and its general loading, relative to the general loading; here the one-factor model is fitted to the population correlations by maximum likelihood.</p>
+      <p><em>Benchmarks.</em> Rules of thumb for these indices circulate widely in applied work, for example \\(\\omega_h\\) of about .80 or more and ECV of about .70 or more before a total score is treated as essentially unidimensional, H of at least .70–.80 for a well-defined general factor, and ARPB below 10–15%. <a href="https://doi.org/10.1037/met0000045" target="_blank" rel="noopener" style="color:var(--teal);">Rodriguez, Reise and Haviland (2016a</a>, <a href="https://doi.org/10.1080/00223891.2015.1089249" target="_blank" rel="noopener" style="color:var(--teal);">2016b</a>) discuss these indices and stress reading them together, in light of PUC, rather than as stand-alone cutoffs. This page therefore reports them without marking pass or fail.</p>
+      <p><em>What α does here.</em> When errors are uncorrelated, α is a lower bound to \\(\\omega\\), and in a bifactor structure it is usually much closer to \\(\\omega\\) than to \\(\\omega_h\\), because it counts specific-factor variance as true-score variance. A high α therefore says nothing about how much of the total score is N.</p>
+    `
+  },
+  sec6: {
+    title: 'What do omega-hs and added value say about facet scores?',
+    badge: 'subscale scores',
+    body: `
+      <p>For a facet score (the sum of its three items), the bifactor model splits the variance into N, the facet's specific factor and error. \\(\\omega_s\\) is the common-factor share, the facet score's reliability, and \\(\\omega_{hs}\\) is the specific-factor share alone:</p>
+      <div class="formula">\\(\\omega_{hs} = \\dfrac{\\left(\\sum_{i\\in k}\\lambda_{s,i}\\right)^2}{\\left(\\sum_{i\\in k}\\lambda_{g,i}\\right)^2 + \\left(\\sum_{i\\in k}\\lambda_{s,i}\\right)^2 + \\sum_{i\\in k}\\theta_i}\\)</div>
+      <p>A facet score with \\(\\omega_s\\) = .80 and \\(\\omega_{hs}\\) = .20 is reliable, but three quarters of its reliable variance is N. Its correlations with outcomes will mostly repeat what the domain score already says.</p>
+      <p><em>Added value.</em> <a href="https://doi.org/10.3102/1076998607302636" target="_blank" rel="noopener" style="color:var(--teal);">Haberman (2008)</a> compares two predictors of a person's true facet score: the observed facet score and the observed total score. Accuracy is measured by the proportional reduction in mean squared error (PRMSE). For the facet score, PRMSE equals its reliability. For the total score, it is the squared correlation between the observed total score and the true facet score. Because the true facet score contains N, and the total score measures N with three times as many items, the total score can be the better predictor of a facet's own true score. The facet score has added value only if its PRMSE is the higher of the two.</p>
+      <p>Haberman framed the problem in classical test theory. Here the true facet score is taken to be the common-factor part of the facet score, the same definition \\(\\omega_s\\) uses.</p>
+    `
+  },
+  sec7: {
+    title: 'Where can I read more?',
+    badge: 'references',
+    body: `
+      <p><a href="https://doi.org/10.1080/00273171.2012.715555" target="_blank" rel="noopener" style="color:var(--teal);">Reise (2012)</a> gives a broad introduction to bifactor models and their uses in personality and psychopathology.</p>
+      <p><a href="https://doi.org/10.1007/BF02294531" target="_blank" rel="noopener" style="color:var(--teal);">Yung, Thissen and McLeod (1999)</a> prove that the higher-order model is nested within the bifactor model.</p>
+      <p><a href="https://doi.org/10.1037/met0000045" target="_blank" rel="noopener" style="color:var(--teal);">Rodriguez, Reise and Haviland (2016a</a>, <a href="https://doi.org/10.1080/00223891.2015.1089249" target="_blank" rel="noopener" style="color:var(--teal);">2016b</a>) define and illustrate the indices of Sections 5 and 6 and reanalyze published bifactor studies with them.</p>
+      <p><a href="https://doi.org/10.1016/j.intell.2013.06.004" target="_blank" rel="noopener" style="color:var(--teal);">Murray and Johnson (2013)</a> and <a href="https://doi.org/10.1080/00273171.2017.1309262" target="_blank" rel="noopener" style="color:var(--teal);">Bonifay and Cai (2017)</a> discuss why fit comparisons favor the bifactor model.</p>
+      <p><a href="https://doi.org/10.1037/met0000083" target="_blank" rel="noopener" style="color:var(--teal);">Eid, Geiser, Koch and Heene (2017)</a> discuss anomalous specific factors and alternatives to the standard bifactor model.</p>
+      <p><a href="https://doi.org/10.3102/1076998607302636" target="_blank" rel="noopener" style="color:var(--teal);">Haberman (2008)</a> introduces the added-value criterion for subscores.</p>
+      <p>Hancock, G. R., &amp; Mueller, R. O. (2001). Rethinking construct reliability within latent variable systems. In R. Cudeck, S. du Toit, &amp; D. Sörbom (Eds.), <em>Structural equation modeling: Present and future</em> (pp. 195–216). Scientific Software International.</p>
+    `
+  }
+};
+
+function showInfo(key) {
+  const content = infoContent[key];
+  if (!content) return;
+  const modal = document.getElementById('info-modal-content');
+  modal.innerHTML = `
+    <div class="info-modal-badge">${content.badge}</div>
+    <h3>${content.title}</h3>
+    ${content.body}
+  `;
+  document.getElementById('info-overlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+  if (typeof renderMathInElement === 'function') {
+    renderMathInElement(modal, {
+      delimiters: [
+        {left: '\\(', right: '\\)', display: false},
+        {left: '$$', right: '$$', display: true}
+      ]
+    });
+  }
+}
+
+function closeInfo() {
+  document.getElementById('info-overlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeInfo();
+});
+</script>

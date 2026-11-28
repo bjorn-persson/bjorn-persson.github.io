@@ -1,0 +1,1118 @@
+---
+title: "Three Ways Two Groups Can Differ"
+description: "Interactive explainer of how two bivariate distributions can differ in location, scale, and covariation, and which statistics (Mahalanobis D, generalized-variance ratio, Frobenius distance, relative eigenvalues) respond to which layer."
+summary: "Two ellipses can differ in where they sit, how big they are, and how they are tilted. Change one layer at a time and watch which statistics move and which stay pinned."
+draft: true
+---
+
+<style>
+  /* Preset row + caption */
+  .preset-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .preset-row .btn { font-size: 0.75em; padding: 6px 12px; }
+  .preset-row .btn.active {
+    background: var(--teal-dim);
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+  .preset-caption {
+    font-family: var(--mono);
+    font-size: 0.78em;
+    color: var(--text-dim);
+    line-height: 1.6;
+    min-height: 2.6em;
+    margin-bottom: 16px;
+    max-width: 780px;
+  }
+  .preset-caption strong { color: var(--text-bright); font-weight: 600; }
+
+  /* Explorer layout: canvas | controls */
+  .explorer .viz-col.canvas-col { flex: 1.35; min-width: 320px; }
+  .explorer .viz-col.ctrl-col { flex: 1; min-width: 250px; }
+  .layer-canvas {
+    width: 100%;
+    height: 470px;
+    border-radius: 6px;
+    background: var(--bg-surface);
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .canvas-hint {
+    font-family: var(--mono);
+    font-size: 0.72em;
+    color: var(--text-dim);
+    margin-top: 8px;
+  }
+
+  /* Group slider blocks */
+  .group-block { margin-bottom: 18px; }
+  .group-title {
+    font-family: var(--mono);
+    font-size: 0.75em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .group-title .legend-swatch { border-radius: 50%; }
+  .group-title.a { color: var(--teal); }
+  .group-title.b { color: var(--orange); }
+  .group-block .slider-row { margin-bottom: 5px; }
+  .group-block .slider-label { width: 24px; }
+  .group-block.b .slider-val { color: var(--orange); }
+  .group-block.linked input[type="range"] { opacity: 0.35; pointer-events: none; }
+  .toggle-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .toggle-row .btn { font-size: 0.72em; padding: 5px 11px; }
+
+  /* Readout blocks, one per layer */
+  .layer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .layer-block {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px 12px;
+  }
+  .layer-block.loc { border-left-color: var(--blue); }
+  .layer-block.shape { border-left-color: var(--purple); }
+  .layer-block.disp { border-left-color: var(--yellow); }
+  .layer-block.both { border-left-color: var(--green); }
+  .layer-block .viz-title { margin-bottom: 8px; display: flex; align-items: center; }
+  .layer-block .viz-title .info-btn { width: 20px; height: 20px; font-size: 12px; margin-left: 6px; top: 0; }
+  .layer-block .fit-stats { gap: 10px; margin-top: 6px; }
+  .layer-block .fit-stat { min-width: 96px; padding: 8px 12px; flex: 1; }
+  .layer-block .fit-stat-value { font-size: 1.05em; }
+  .layer-block .fit-stat-sub {
+    font-family: var(--mono);
+    font-size: 0.66em;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+  .fit-stat.dimmed { opacity: 0.4; }
+  .fit-stat.flash { animation: statFlash 0.9s ease-out; }
+  @keyframes statFlash {
+    0%   { background: var(--yellow-dim); border-color: var(--yellow); }
+    100% { background: var(--bg-elevated); border-color: var(--border); }
+  }
+  .layer-sum {
+    font-family: var(--mono);
+    font-size: 0.72em;
+    color: var(--text-dim);
+    margin-top: 10px;
+    line-height: 1.6;
+  }
+  .layer-sum b { color: var(--text-bright); font-weight: 600; }
+
+  /* Sampling panel */
+  .sample-ctrl {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .sample-ctrl .slider-row { flex: 1; min-width: 220px; }
+  .sample-ctrl .slider-label { width: auto; }
+  .sample-ctrl .btn { font-size: 0.75em; padding: 7px 14px; }
+  .sample-canvas {
+    width: 100%;
+    height: 420px;
+    border-radius: 6px;
+    background: var(--bg-surface);
+  }
+  .sample-table td:first-child, .sample-table th:first-child { text-align: left; }
+  .sample-table td.pop { color: var(--text-dim); }
+  .sample-table td.samp { color: var(--teal); font-weight: 600; }
+  .sample-table td.avg { color: var(--yellow); }
+  .sample-table tr.floor td { border-top: 1px solid var(--border); }
+  .sample-meta {
+    font-family: var(--mono);
+    font-size: 0.72em;
+    color: var(--text-dim);
+    margin-top: 10px;
+  }
+
+  @media (max-width: 720px) {
+    .layer-grid { grid-template-columns: 1fr; }
+    .layer-canvas { height: 380px; }
+    .sample-canvas { height: 340px; }
+  }
+</style>
+
+<div class="container">
+
+  <div class="hero">
+    <h1>Three Ways Two Groups Can Differ</h1>
+    <div class="subtitle">Location, scale, and covariation are separate layers of a multivariate difference. Different statistics see different layers.</div>
+  </div>
+
+  <!-- ============ SECTION 1: THE THREE LAYERS ============ -->
+  <div class="section" id="sec1">
+    <div class="section-label">Section 1</div>
+    <h2>Change one thing, watch what moves<button class="info-btn" onclick="showInfo('units')">?</button></h2>
+
+    <p>A bivariate normal distribution is an ellipse. Two groups are two ellipses, and they can differ in three separate ways: <strong>where</strong> the ellipses sit (<em>location</em> &mdash; the centroids), <strong>how large</strong> they are (<em>scale</em> &mdash; the variances), and <strong>how the two traits go together</strong> (<em>covariation</em> &mdash; the correlation structure, which sets the ellipse's tilt and elongation). Each layer has its own parameters, so you can change one without touching the others. These are the same three components that <a class="ref" href="https://doi.org/10.1371/journal.pone.0287784" target="_blank">Del Giudice (2023)</a> peels off a real dataset one at a time; his fourth, residual <em>shape</em> component (skewness, kurtosis, and anything else non-normal) is exactly zero for the ellipses here.</p>
+
+    <p>Different summary statistics see different layers. Mahalanobis <em>D</em> detects only location: if the centroids coincide, <em>D</em> = 0 no matter how differently the two groups are spread or tilted. The generalized-SD ratio detects only scale. The Frobenius distance between correlation matrices detects covariation &mdash; but cannot tell a rotation from a stretch. The relative eigenvalues of the two covariance matrices see scale and covariation together, and split cleanly into a part for each.</p>
+
+    <p style="font-size:0.92em; color:var(--text-dim)">Start with the presets. Each one resets both groups to the same ellipse and then changes exactly one layer of Group A. The readouts that change light up; the others stay pinned.</p>
+
+    <div class="preset-row" id="preset-row">
+      <button class="btn scenario-btn" data-preset="reset">Reset</button>
+      <button class="btn scenario-btn" data-preset="location">Location</button>
+      <button class="btn scenario-btn" data-preset="dispersion">Scale</button>
+      <button class="btn scenario-btn" data-preset="rotation">Rotation</button>
+      <button class="btn scenario-btn" data-preset="elongation">Elongation</button>
+    </div>
+    <div class="preset-caption" id="preset-caption"></div>
+
+    <div class="viz-box explorer">
+      <div class="viz-row">
+        <div class="viz-col canvas-col">
+          <div class="legend">
+            <div class="legend-item"><span class="legend-swatch" style="background:var(--teal)"></span>Group A</div>
+            <div class="legend-item"><span class="legend-swatch" style="background:var(--orange)"></span>Group B</div>
+            <div class="legend-item"><span class="legend-swatch" style="background:var(--text-bright);height:2px"></span>centroid axis (d)</div>
+            <div class="legend-item"><span class="legend-swatch" style="background:var(--purple);height:2px"></span>discriminant axis (R&#8315;&#185;d)</div>
+          </div>
+          <canvas id="c-layers" class="layer-canvas"></canvas>
+          <div class="canvas-hint">Drag a centroid to move it. Solid contour = 1 SD, dashed = 2 SD. Axes are in pooled-SD units.</div>
+        </div>
+        <div class="viz-col ctrl-col">
+          <div class="group-block a" id="block-a">
+            <div class="group-title a"><span class="legend-swatch" style="background:var(--teal)"></span>Group A</div>
+            <div class="slider-row"><span class="slider-label">&mu;<sub>1</sub></span><input type="range" id="a-mu1" min="-3" max="3" step="0.05" value="0"><span class="slider-val" id="a-mu1-v">0.00</span></div>
+            <div class="slider-row"><span class="slider-label">&mu;<sub>2</sub></span><input type="range" id="a-mu2" min="-3" max="3" step="0.05" value="0"><span class="slider-val" id="a-mu2-v">0.00</span></div>
+            <div class="slider-row"><span class="slider-label">&sigma;<sub>1</sub></span><input type="range" id="a-s1" min="0.3" max="3" step="0.05" value="1"><span class="slider-val" id="a-s1-v">1.00</span></div>
+            <div class="slider-row"><span class="slider-label">&sigma;<sub>2</sub></span><input type="range" id="a-s2" min="0.3" max="3" step="0.05" value="1"><span class="slider-val" id="a-s2-v">1.00</span></div>
+            <div class="slider-row"><span class="slider-label">r</span><input type="range" id="a-r" min="-0.95" max="0.95" step="0.01" value="0.5"><span class="slider-val" id="a-r-v">0.50</span></div>
+          </div>
+          <div class="group-block b" id="block-b">
+            <div class="group-title b"><span class="legend-swatch" style="background:var(--orange)"></span>Group B</div>
+            <div class="slider-row"><span class="slider-label">&mu;<sub>1</sub></span><input type="range" class="orange-slider" id="b-mu1" min="-3" max="3" step="0.05" value="0"><span class="slider-val" id="b-mu1-v">0.00</span></div>
+            <div class="slider-row"><span class="slider-label">&mu;<sub>2</sub></span><input type="range" class="orange-slider" id="b-mu2" min="-3" max="3" step="0.05" value="0"><span class="slider-val" id="b-mu2-v">0.00</span></div>
+            <div class="slider-row"><span class="slider-label">&sigma;<sub>1</sub></span><input type="range" class="orange-slider" id="b-s1" min="0.3" max="3" step="0.05" value="1"><span class="slider-val" id="b-s1-v">1.00</span></div>
+            <div class="slider-row"><span class="slider-label">&sigma;<sub>2</sub></span><input type="range" class="orange-slider" id="b-s2" min="0.3" max="3" step="0.05" value="1"><span class="slider-val" id="b-s2-v">1.00</span></div>
+            <div class="slider-row"><span class="slider-label">r</span><input type="range" class="orange-slider" id="b-r" min="-0.95" max="0.95" step="0.01" value="0.5"><span class="slider-val" id="b-r-v">0.50</span></div>
+          </div>
+          <div class="toggle-row">
+            <button class="btn scenario-btn" id="btn-link">Link B to A</button>
+            <button class="btn scenario-btn active" id="btn-pooled">Show pooled ellipse</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Readouts, one block per layer -->
+    <div class="layer-grid">
+      <div class="layer-block loc">
+        <div class="viz-title">Location<button class="info-btn" onclick="showInfo('location')">?</button></div>
+        <div class="fit-stats">
+          <div class="fit-stat" id="st-DT"><div class="fit-stat-label">D<sub>T</sub> (Mahalanobis)</div><div class="fit-stat-value">0.000</div><div class="fit-stat-sub">&radic;(d&prime;R&#8315;&#185;d)</div></div>
+          <div class="fit-stat" id="st-dn"><div class="fit-stat-label">&#8214;d&#8214;</div><div class="fit-stat-value">0.000</div><div class="fit-stat-sub">Euclidean</div></div>
+          <div class="fit-stat" id="st-DD"><div class="fit-stat-label">D<sub>D</sub></div><div class="fit-stat-value">0.000</div><div class="fit-stat-sub">&#8214;d&#8214;&sup2; / &radic;(d&prime;Rd)</div></div>
+          <div class="fit-stat" id="st-ang"><div class="fit-stat-label">axis angle</div><div class="fit-stat-value">&mdash;</div><div class="fit-stat-sub">d vs R&#8315;&#185;d</div></div>
+          <div class="fit-stat" id="st-ovl"><div class="fit-stat-label">overlap</div><div class="fit-stat-value">1.000</div><div class="fit-stat-sub" id="st-ovl-sub">2&Phi;(&minus;D<sub>T</sub>/2)</div></div>
+        </div>
+        <div class="layer-sum" id="sum-loc"></div>
+      </div>
+
+      <div class="layer-block shape">
+        <div class="viz-title">Covariation<button class="info-btn" onclick="showInfo('shape')">?</button></div>
+        <div class="fit-stats">
+          <div class="fit-stat" id="st-frob"><div class="fit-stat-label">Frobenius</div><div class="fit-stat-value">0.000</div><div class="fit-stat-sub">&#8214;R<sub>A</sub> &minus; R<sub>B</sub>&#8214;<sub>F</sub> / &radic;(p(p&minus;1))</div></div>
+          <div class="fit-stat" id="st-rAB"><div class="fit-stat-label">r<sub>A</sub> / r<sub>B</sub></div><div class="fit-stat-value">0.50 / 0.50</div><div class="fit-stat-sub">correlations</div></div>
+          <div class="fit-stat" id="st-orient"><div class="fit-stat-label">tilt A / B</div><div class="fit-stat-value">45&deg; / 45&deg;</div><div class="fit-stat-sub">major-axis angle</div></div>
+          <div class="fit-stat" id="st-elong"><div class="fit-stat-label">elongation A / B</div><div class="fit-stat-value">1.73 / 1.73</div><div class="fit-stat-sub">major / minor axis</div></div>
+        </div>
+        <div class="layer-sum" id="sum-shape"></div>
+      </div>
+
+      <div class="layer-block disp">
+        <div class="viz-title">Scale<button class="info-btn" onclick="showInfo('dispersion')">?</button></div>
+        <div class="fit-stats">
+          <div class="fit-stat" id="st-gsd"><div class="fit-stat-label">GSD ratio</div><div class="fit-stat-value">1.000</div><div class="fit-stat-sub">(|&Sigma;<sub>A</sub>| / |&Sigma;<sub>B</sub>|)<sup>1/(2p)</sup></div></div>
+          <div class="fit-stat" id="st-area"><div class="fit-stat-label">area A / B</div><div class="fit-stat-value">1.00</div><div class="fit-stat-sub">1-SD ellipse = GSD&sup2;</div></div>
+        </div>
+        <div class="layer-sum" id="sum-disp"></div>
+      </div>
+
+      <div class="layer-block both">
+        <div class="viz-title">Scale + covariation together<button class="info-btn" onclick="showInfo('riemann')">?</button></div>
+        <div class="fit-stats">
+          <div class="fit-stat" id="st-lam"><div class="fit-stat-label">&lambda;<sub>1</sub>, &lambda;<sub>2</sub></div><div class="fit-stat-value">1.00, 1.00</div><div class="fit-stat-sub">eigenvalues of &Sigma;<sub>B</sub>&#8315;&#185;&Sigma;<sub>A</sub></div></div>
+          <div class="fit-stat" id="st-riem"><div class="fit-stat-label">Riemannian d&sup2;</div><div class="fit-stat-value">0.000</div><div class="fit-stat-sub">&Sigma; (log &lambda;<sub>i</sub>)&sup2;</div></div>
+          <div class="fit-stat" id="st-vol"><div class="fit-stat-label">= volume part</div><div class="fit-stat-value">0.000</div><div class="fit-stat-sub">p &middot; (mean log &lambda;)&sup2;</div></div>
+          <div class="fit-stat" id="st-aniso"><div class="fit-stat-label">+ anisotropy part</div><div class="fit-stat-value">0.000</div><div class="fit-stat-sub">&Sigma; (log &lambda;<sub>i</sub> &minus; mean)&sup2;</div></div>
+        </div>
+        <div class="layer-sum" id="sum-both"></div>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top:24px">
+      <strong>Key idea:</strong> the three layers are independent, and so are the statistics that read them. <em>D</em> answers &ldquo;how far apart are the centres?&rdquo;, GSD answers &ldquo;how much bigger is one cloud than the other?&rdquo;, and the Frobenius distance answers &ldquo;how differently are the variables related?&rdquo;. None of them is a summary of the others. A large <em>D</em> says nothing about whether the groups have the same correlation structure, and identical correlation matrices say nothing about whether the centroids coincide.
+    </div>
+
+    <div class="note warn" style="margin-top:12px">
+      <strong>Try this:</strong> press <strong>Location</strong>, then move both <em>r</em> sliders together from &minus;0.9 to 0.9. &#8214;d&#8214; and D<sub>D</sub> stay at exactly 1.00 &mdash; with d = (1, 0), a composite weighted by d is just Trait X. D<sub>T</sub> and the angle grow with |<em>r</em>|: the discriminant axis tilts away from the centroid axis to recruit Trait Y as a <em>suppressor</em>. Trait Y has no mean difference at all, but it soaks up the variance it shares with Trait X. The angle between the two axes is the whole difference between &ldquo;weight each variable by its own effect&rdquo; (D<sub>D</sub>) and &ldquo;weight each variable by what it adds given the others&rdquo; (D<sub>T</sub>).
+    </div>
+
+    <div class="note warn" style="margin-top:12px">
+      <strong>Then try this:</strong> press <strong>Rotation</strong>, note the Frobenius value, then press <strong>Elongation</strong>. Both presets move Frobenius and leave GSD at exactly 1 &mdash; but they do very different things to Group A. Rotation keeps the ellipse's proportions (elongation 1.73 in both groups) and turns it; Elongation keeps its orientation (45&deg; in both groups) and stretches it. The Frobenius distance reports a number, not which of the two happened. This is not a bug in the metric; it is what a metric on correlation matrices <em>is</em>. A single number cannot carry two pieces of information.
+    </div>
+
+    <div class="note caveat" style="margin-top:12px">
+      <strong>Caveat:</strong> <em>D</em> is blind to a <em>difference</em> between &Sigma;<sub>A</sub> and &Sigma;<sub>B</sub>, but not to covariance itself. The pooled matrix is the ruler <em>D</em> is measured with, so once the centroids differ, changing either group's spread or correlation will move D<sub>T</sub>. What stays true is that <em>D</em> = 0 whenever the centroids coincide, whatever the two covariance matrices look like. Likewise, the overlap coefficient 2&Phi;(&minus;D/2) assumes equal covariances; it is greyed out as soon as they differ.
+    </div>
+  </div>
+
+  <!-- ============ SECTION 2: SAMPLING NOISE ============ -->
+  <div class="section" id="sec2">
+    <div class="section-label">Section 2</div>
+    <h2>Estimated distances have a floor<button class="info-btn" onclick="showInfo('floor')">?</button></h2>
+
+    <p>Everything in Section 1 is a population quantity. In data you have only estimates, and estimated <em>distances</em> have a property that estimated means do not: they cannot go negative. Noise in a mean pushes it up or down and averages out. Noise in a distance can only push it away from zero, so the expected value of an estimated distance is always <em>larger</em> than the true one.</p>
+
+    <p style="font-size:0.92em; color:var(--text-dim)">The scene below uses the same two groups as Section 1 (press <strong>Reset</strong> up there to make them identical). It draws <em>n</em> points per group and computes every index from the sample. Resample a few times at <em>n</em> = 100, then push <em>n</em> up and watch the floor sink.</p>
+
+    <div class="viz-box">
+      <div class="sample-ctrl">
+        <div class="slider-row wide">
+          <span class="slider-label">n per group</span>
+          <input type="range" id="n-slider" min="0" max="100" step="1" value="15">
+          <span class="slider-val" id="n-val" style="min-width:48px">100</span>
+        </div>
+        <button class="btn" id="btn-resample">Resample</button>
+        <button class="btn btn-orange" id="btn-average">Average 200 resamples</button>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--teal)"></span>Group A sample</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--orange)"></span>Group B sample</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--text-dim);height:2px"></span>solid = sample 1-SD contour, dashed = population</div>
+      </div>
+      <canvas id="c-sample" class="sample-canvas"></canvas>
+      <div class="sample-meta" id="sample-meta"></div>
+    </div>
+
+    <div class="viz-box" style="overflow-x:auto">
+      <table class="data-table sample-table" id="sample-table">
+        <thead>
+          <tr><th>Index</th><th>Population</th><th>This sample</th><th>Mean of 200 samples</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="note warn">
+      <strong>What to look for:</strong> with the two populations identical, every distance in the &ldquo;Mean of 200 samples&rdquo; column sits above zero. At <em>n</em> = 100 per group, D<sub>T</sub> averages about 0.18 and the Frobenius distance about 0.09 &mdash; neither is zero, and both shrink roughly as 1/&radic;<em>n</em>. The squared Riemannian distance shrinks faster, as 1/<em>n</em>, because it is a squared quantity. GSD is the exception: it is a ratio that can fall on either side of 1, so its errors average out and it has no floor.
+    </div>
+
+    <div class="note">
+      This is why a bias-corrected <em>D</em> exists (Del Giudice's D<sub>u</sub>), and why a small observed distance between two correlation matrices is not, by itself, evidence that the matrices differ. The question is always &ldquo;larger than the floor for this <em>n</em>?&rdquo;, never &ldquo;larger than zero?&rdquo;.
+    </div>
+  </div>
+
+  <!-- ============ SECTION 3: INTERPRETATION ============ -->
+  <div class="section" id="sec3">
+    <div class="section-label">Section 3</div>
+    <h2>What each number means, and what it does not</h2>
+
+    <p>The layers are abstract until you attach them to a question. Take the one that motivated this page: how different are men and women in personality? Trait by trait, most Cohen's <em>d</em> values are small (<a class="ref" href="https://doi.org/10.1037/0003-066X.60.6.581" target="_blank">Hyde, 2005</a>). Across a whole profile, the Mahalanobis <em>D</em> can be large &mdash; <a class="ref" href="https://doi.org/10.1371/journal.pone.0029265" target="_blank">Del Giudice, Booth and Irwing (2012)</a> reported <em>D</em> &asymp; 2.7 on fifteen personality scales after correcting for unreliability. Both statements are true, and the apparent contradiction dissolves once you see that they answer different questions about different layers. Below, each statistic on this page is paired with the question it answers, the question it is often mistaken for, and what it is good for in practice.</p>
+
+    <table class="domain-table">
+      <thead>
+        <tr><th>Statistic</th><th>Answers</th><th>Does not tell you</th><th>Use it when</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>D<sub>T</sub></td><td>How far apart are the two centroids, in units of within-group spread, along the single <em>best-separating</em> axis?</td><td>Whether the groups look different on any trait you can name. The axis is a weighted composite, and some weights can be negative.</td><td>You want the ceiling on separation: how well sex could, in principle, be predicted from the profile.</td></tr>
+        <tr><td>D<sub>D</sub></td><td>How far apart are the centroids along the axis where each trait is weighted by its own <em>d</em>?</td><td>The maximal separation. It is always &le; D<sub>T</sub>.</td><td>You want an interpretable &ldquo;masculine&ndash;feminine&rdquo; direction whose weights read as effect sizes.</td></tr>
+        <tr><td>axis angle</td><td>How much the best-separating direction differs from the &ldquo;each trait for itself&rdquo; direction.</td><td>Anything about the size of the difference. A large angle can accompany a tiny <em>D</em>.</td><td>You are deciding whether D<sub>T</sub> or D<sub>D</sub> is the honest summary for your purpose.</td></tr>
+        <tr><td>GSD ratio</td><td>Is one group's whole profile cloud larger than the other's, per dimension?</td><td>Where the groups sit. Two clouds can be identical in centre and very different in size.</td><td>You are testing a <em>variability</em> claim rather than a mean-difference claim.</td></tr>
+        <tr><td>Frobenius</td><td>How different are the two correlation matrices, element by element?</td><td>Which structure differs, or how. Rotation and stretch produce the same number.</td><td>You need a quick screen for &ldquo;does the trait structure look the same in both groups?&rdquo;</td></tr>
+        <tr><td>&lambda;<sub>i</sub>, Riemannian d&sup2;</td><td>By how much does A's spread exceed B's along each principal direction of the comparison, split into overall size and orientation/proportions?</td><td>Anything about location; these are computed from the covariances alone.</td><td>You want one scale-free number for &ldquo;how different are the covariances?&rdquo; that separates size from shape.</td></tr>
+      </tbody>
+    </table>
+
+    <h2 style="font-size:1.15em; margin-top:36px">Location: which axis is the honest one?</h2>
+    <p>D<sub>T</sub> is the effect size on the discriminant axis. That axis is chosen by the data to separate the groups as well as possible, and it will happily put a negative weight on a trait with a positive <em>d</em> if that trait suppresses noise shared with another. So D<sub>T</sub> = 2.7 means &ldquo;a linear rule can tell men from women this well from their profiles&rdquo;; it does not mean &ldquo;men and women are 2.7 SDs apart on personality&rdquo; in the sense that a single trait with <em>d</em> = 2.7 would be. D<sub>D</sub> is the effect size on the axis whose weights are the <em>d</em> values themselves &mdash; the direction a person is moved in when every trait shifts by its own sex difference. It is smaller, and it is what most readers picture when they hear &ldquo;how far apart are the profiles&rdquo;.</p>
+    <p>The angle between the axes says how far the two pictures diverge, and it is set entirely by the correlation structure. Uncorrelated traits: angle 0, D<sub>T</sub> = D<sub>D</sub>, no argument. Highly correlated traits with same-sign <em>d</em>s: the discriminant discounts the redundancy, the angle opens, and D<sub>T</sub> can fall below &#8214;d&#8214;. Correlated traits with opposite-sign <em>d</em>s: the discriminant exploits the pattern, and D<sub>T</sub> can be much larger than any single <em>d</em>. In personality data the second and third cases both occur, which is why the size of <em>D</em> depends so much on <em>which</em> variables enter. That is the coastline problem: add finer-grained scales and <em>D</em> grows, without any trait's <em>d</em> having changed.</p>
+    <p>In practice: report D<sub>T</sub> when the question is classification or prediction; report D<sub>D</sub> (or the individual <em>d</em>s) when the question is description; report both, with the angle, when you want to show how much of the multivariate difference lives in the correlation structure rather than in the means. At the individual level the same choice reappears as Del Giudice's sex-typicality (M-F<sub>T</sub>) versus sex-directionality (M-F<sub>D</sub>) indices, on the <a class="ref" href="/visualizations/mahalanobis-d/">companion page</a>.</p>
+
+    <h2 style="font-size:1.15em; margin-top:36px">Scale: the variability hypothesis, multivariate</h2>
+    <p>The claim that males are more variable than females (<a class="ref" href="https://doi.org/10.3102/00346543062001061" target="_blank">Feingold, 1992</a>) is usually tested one trait at a time with a variance ratio. GSD is the same ratio for the whole profile: a GSD of 1.10 says one group's cloud is 10% wider per dimension, whatever its shape. Because it is on an SD scale it compares directly with the univariate ratios in that literature, which the raw determinant ratio does not.</p>
+    <p>What a scale difference does to the <em>location</em> story is the practical point. The overlap coefficient, the &ldquo;percent of one group above the other's mean&rdquo;, and the tail ratios that drive so much of the debate all assume equal spread. If the male cloud is wider, the fraction of men in the top tail of a trait exceeds the fraction of women even when the means are identical &mdash; and the fraction in the bottom tail does too. A mean difference and a variance difference produce different tail patterns, and a summary that reports only <em>D</em> cannot distinguish them.</p>
+    <p>One practical trap: a scale difference can be manufactured by the instrument. In Del Giudice's (2023) Big Five data the scale component was most pronounced for Agreeableness, and he notes that a marked ceiling effect on that scale constrains female variation in the upper range &mdash; so part of the apparent variability difference is the questionnaire, not the trait. Check for floor and ceiling effects before reading a GSD as a fact about people.</p>
+
+    <h2 style="font-size:1.15em; margin-top:36px">Covariation: do the traits mean the same thing in both groups?</h2>
+    <p>If the correlation matrices differ, the traits hang together differently in the two groups. Psychometrically this is the question of measurement invariance: does the same factor structure fit men and women, and do the scales measure the same constructs? A large Frobenius distance is a warning that a mean comparison on a composite may be comparing constructs that are not quite the same thing. It is a screen, not a test &mdash; two matrices from small samples will never be identical (Section 2) &mdash; but it is a cheap first look before fitting invariance models.</p>
+    <p>Covariation also feeds back into <em>D</em>. Mahalanobis <em>D</em> uses the <em>pooled</em> correlation matrix. When R<sub>A</sub> &ne; R<sub>B</sub>, the pooled R is a compromise that belongs to neither group, and the discriminant axis is optimal for neither. Try it: apply the Location preset, then push r<sub>A</sub> and r<sub>B</sub> in opposite directions. D<sub>T</sub> keeps reporting a number, but the axis it is measured along has become a fiction. The Riemannian split says what kind of difference you have: a nonzero volume part with zero anisotropy means &ldquo;same structure, different scale&rdquo; and is fairly harmless for invariance; a large anisotropy part means the groups genuinely differ in how the traits relate, and the pooled-<em>D</em> summary should be read with care.</p>
+    <p>Empirically, for personality this layer tends to be quiet. In the same Big Five data the covariation component of the sex difference was weak enough that it only became legible with the plot's contrast turned up, consistent with the general finding that personality traits correlate about the same way in men and women. That is reassuring for <em>D</em>: it means the pooled R is close to both groups' R, and the discriminant axis is close to optimal for both. The layer still needs checking rather than assuming, especially outside personality.</p>
+
+    <h2 style="font-size:1.15em; margin-top:36px">Beyond ellipses: the same layers on real data</h2>
+    <p>Real distributions are not ellipses, and no summary statistic sees skewness, ceilings, or thick tails. <a class="ref" href="https://doi.org/10.1371/journal.pone.0287784" target="_blank">Del Giudice's (2023)</a> relative density clouds do the same job as the presets here, in the opposite direction and without the normality assumption: start with the full pattern of over- and under-representation of the two groups across multivariate space, then strip out the location shift, then the scale shift, then the covariation shift, and look at what is left. Each step answers a counterfactual &mdash; &ldquo;what would the difference look like if the groups had the same centroid? the same variances too? the same correlations too?&rdquo; &mdash; and the residual after all three is the <em>shape</em> component that this page cannot show. The method is nonparametric (<em>k</em>-nearest-neighbour density ratios), so it also comes with the Section 2 problem built in: the paper's diagnostic compares the observed density ratios with those from a random split of the same data, which is the permutation version of the noise floor.</p>
+
+    <h2 style="font-size:1.15em; margin-top:36px">Sampling: the floor in practice</h2>
+    <p>Every distance here is biased upward in samples, and by an amount that shrinks with <em>n</em>. Two consequences for applied work. First, small-sample <em>D</em> values are inflated, and more so the more variables enter; use the bias-corrected D<sub>u</sub>, and be suspicious of a large <em>D</em> from a small study with many scales. Second, a nonzero Frobenius distance between the male and female correlation matrices is the expected result even when the population structures are identical, so it needs to be compared with its noise floor (or with a permutation distribution) before it means anything.</p>
+
+    <div class="note caveat">
+      <strong>What none of these say:</strong> anything about causes. A large <em>D</em> is compatible with entirely social origins, entirely biological ones, or any mixture; a GSD of 1 is compatible with different mechanisms producing the same spread. The statistics describe two distributions. They do not explain them.
+    </div>
+  </div>
+
+  <!-- Footnotes -->
+  <div class="viz-footer">
+    <p><strong>Further reading.</strong> <a class="ref" href="https://doi.org/10.3758/s13428-024-02369-5" target="_blank">Del Giudice (2024)</a>, <em>Behavior Research Methods</em>, develops D<sub>T</sub>, D<sub>D</sub>, the bias-corrected D<sub>u</sub> and the individual-level M-F indices, and discusses the &ldquo;coastline&rdquo; growth of <em>D</em> with the number of variables. <a class="ref" href="https://doi.org/10.1371/journal.pone.0287784" target="_blank">Del Giudice (2023)</a>, <em>PLoS ONE</em>, introduces relative density clouds and the location&ndash;scale&ndash;covariation&ndash;shape decomposition that Section 3 leans on, with an R function (<code>rdclouds</code>). See also the companion page on <a class="ref" href="/visualizations/mahalanobis-d/">Mahalanobis D &amp; M-F indices</a>.</p>
+    <p style="margin-top:12px"><strong>Out of scope.</strong> Everything here is for two normal variables. Some phenomena appear only at higher dimensionality &mdash; the growth of <em>D</em> with the number of variables, and distance concentration, where most of a high-dimensional normal's mass sits in a thin shell far from the centroid (Del Giudice, 2023, puts the Big Five at four to five effective dimensions, with the typical person about two multivariate SDs from the centroid) &mdash; and are not shown. Non-normal shape is not shown either. Individual-level indices (where a single person falls between the two groups) are on the companion page.</p>
+  </div>
+
+  <!-- Citation -->
+  <div style="border-top: 1px solid var(--border); margin-top: 40px; padding-top: 0; max-width: 720px;">
+    <h5 id="citation">Citation</h5>
+    <p>Persson, B. N. (2026). <em>Three ways two groups can differ</em> [Interactive visualization]. <a href="https://bjorn-persson.github.io/visualizations/difference-layers/" target="_blank">https://bjorn-persson.github.io/visualizations/difference-layers/</a></p>
+    <div class="highlight"><pre tabindex="0" style="background-color:#fff;-moz-tab-size:4;-o-tab-size:4;tab-size:4;"><code class="language-BibTeX" data-lang="BibTeX"><span style="display:flex;"><span><span style="color:#0a0;text-decoration:underline">@misc</span>{Persson2026layers,
+</span></span><span style="display:flex;"><span>  <span style="color:#1e90ff">author</span> = <span style="color:#a50">{Björn N. Persson}</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#1e90ff">year</span> = <span style="color:#a50">{2026}</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#1e90ff">title</span> = <span style="color:#a50">{Three Ways Two Groups Can Differ}</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#1e90ff">note</span> = <span style="color:#a50">{Interactive visualization}</span>,
+</span></span><span style="display:flex;"><span>  <span style="color:#1e90ff">url</span> = <span style="color:#a50">{https://bjorn-persson.github.io/visualizations/difference-layers/}</span>}
+</span></span></code></pre></div>
+  </div>
+
+</div>
+
+<!-- Info overlay -->
+<div class="info-overlay" id="info-overlay" onclick="if(event.target===this)closeInfo()">
+  <div class="info-modal">
+    <button class="info-close" onclick="closeInfo()">&times;</button>
+    <div id="info-modal-content"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// Shared math (p = 2, written for general p where it is cheap)
+// ============================================================
+const LM = (function() {
+  'use strict';
+  function matAdd(A, B) { return A.map((row, i) => row.map((v, j) => v + B[i][j])); }
+  function matScale(A, s) { return A.map(row => row.map(v => v * s)); }
+  function matMul(A, B) {
+    const p = A.length, q = B[0].length, m = B.length, C = [];
+    for (let i = 0; i < p; i++) { C.push([]); for (let j = 0; j < q; j++) { let s = 0; for (let k = 0; k < m; k++) s += A[i][k] * B[k][j]; C[i].push(s); } }
+    return C;
+  }
+  function det2(A) { return A[0][0] * A[1][1] - A[0][1] * A[1][0]; }
+  function inv2(A) { const d = det2(A); return [[A[1][1] / d, -A[0][1] / d], [-A[1][0] / d, A[0][0] / d]]; }
+  function cov2cor(S) {
+    const sd = S.map((row, i) => Math.sqrt(row[i]));
+    return S.map((row, i) => row.map((v, j) => v / (sd[i] * sd[j])));
+  }
+  function quad(v, M) { let s = 0; for (let i = 0; i < v.length; i++) for (let j = 0; j < v.length; j++) s += v[i] * M[i][j] * v[j]; return s; }
+  function matVec(M, v) { return M.map(row => row.reduce((s, m, j) => s + m * v[j], 0)); }
+  function frobNorm(A) { let s = 0; for (const row of A) for (const v of row) s += v * v; return Math.sqrt(s); }
+  // Eigenvalues of a 2x2 with real spectrum (closed form; the only p = 2 shortcut here)
+  function eig2(M) {
+    const tr = M[0][0] + M[1][1], d = det2(M);
+    const disc = Math.sqrt(Math.max(0, tr * tr / 4 - d));
+    return [tr / 2 + disc, tr / 2 - disc];
+  }
+  function covFromParams(s1, s2, r) { return [[s1 * s1, r * s1 * s2], [r * s1 * s2, s2 * s2]]; }
+  // Cholesky factor of a 2x2 covariance: L L' = S
+  function chol2(S) {
+    const l11 = Math.sqrt(S[0][0]);
+    const l21 = S[1][0] / l11;
+    const l22 = Math.sqrt(Math.max(1e-12, S[1][1] - l21 * l21));
+    return [[l11, 0], [l21, l22]];
+  }
+  // Orientation (deg) and elongation (major/minor axis ratio) of a covariance ellipse
+  function ellipseGeom(S) {
+    const lam = eig2(S);
+    const theta = 0.5 * Math.atan2(2 * S[0][1], S[0][0] - S[1][1]) * 180 / Math.PI;
+    return { theta, elong: Math.sqrt(lam[0] / Math.max(1e-12, lam[1])) };
+  }
+  // Standard normal CDF (Abramowitz & Stegun 7.1.26)
+  function Phi(x) {
+    const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2);
+    return x >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
+  }
+
+  // Compare two groups {mu, S}. Pooling is equal-weight population pooling.
+  function compare(A, B) {
+    const p = A.mu.length;
+    const Sp = matScale(matAdd(A.S, B.S), 0.5);
+    const sdp = Sp.map((row, i) => Math.sqrt(row[i]));
+    const Rp = cov2cor(Sp);
+    const RpInv = inv2(Rp);
+    // Location layer, in pooled-SD units
+    const d = A.mu.map((m, i) => (m - B.mu[i]) / sdp[i]);
+    const dNorm = Math.sqrt(d.reduce((s, v) => s + v * v, 0));
+    const DT = Math.sqrt(Math.max(0, quad(d, RpInv)));
+    const DD = dNorm > 1e-12 ? dNorm * dNorm / Math.sqrt(quad(d, Rp)) : 0;
+    const a = matVec(RpInv, d);
+    let angle = NaN;
+    if (dNorm > 1e-9) {
+      const aNorm = Math.hypot(a[0], a[1]);
+      const cosT = Math.min(1, Math.max(-1, (d[0] * a[0] + d[1] * a[1]) / (dNorm * aNorm)));
+      angle = Math.acos(cosT) * 180 / Math.PI;
+    }
+    // Covariation layer
+    const RA = cov2cor(A.S), RB = cov2cor(B.S);
+    const frob = frobNorm(matAdd(RA, matScale(RB, -1))) / Math.sqrt(p * (p - 1));
+    // Scale layer: 1/(2p) power puts the determinant ratio back on an SD scale
+    const gsd = Math.pow(det2(A.S) / det2(B.S), 1 / (2 * p));
+    // Both: relative eigenvalues and the Riemannian split
+    const lam = eig2(matMul(inv2(B.S), A.S));
+    const logs = lam.map(Math.log);
+    const meanLog = logs.reduce((s, v) => s + v, 0) / p;
+    const riem = logs.reduce((s, v) => s + v * v, 0);
+    const vol = p * meanLog * meanLog;
+    const aniso = logs.reduce((s, v) => s + (v - meanLog) * (v - meanLog), 0);
+    const equalCov = frobNorm(matAdd(A.S, matScale(B.S, -1))) < 1e-9;
+    return { p, d, dNorm, DT, DD, a, angle, rA: RA[0][1], rB: RB[0][1], rP: Rp[0][1],
+             frob, gsd, lam, riem, vol, aniso, equalCov, ovl: 2 * Phi(-DT / 2),
+             Sp, Rp, sdp, geomA: ellipseGeom(A.S), geomB: ellipseGeom(B.S) };
+  }
+
+  // Seeded RNG (mulberry32) + Marsaglia polar normal
+  function mulberry32(s) {
+    return function() {
+      s |= 0; s = s + 0x6D2B79F5 | 0;
+      let t = Math.imul(s ^ s >>> 15, 1 | s);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function makeRandn(rng) {
+    return function() {
+      let u, v, s;
+      do { u = 2 * rng() - 1; v = 2 * rng() - 1; s = u * u + v * v; } while (s >= 1 || s === 0);
+      return u * Math.sqrt(-2 * Math.log(s) / s);
+    };
+  }
+  // n draws from N(mu, S) via Cholesky
+  function sampleMVN(mu, S, n, randn) {
+    const L = chol2(S), X = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const z1 = randn(), z2 = randn();
+      X[i] = [mu[0] + L[0][0] * z1, mu[1] + L[1][0] * z1 + L[1][1] * z2];
+    }
+    return X;
+  }
+  // Sample mean vector and (n - 1) covariance
+  function sampleStats(X) {
+    const n = X.length, m = [0, 0];
+    for (const x of X) { m[0] += x[0]; m[1] += x[1]; }
+    m[0] /= n; m[1] /= n;
+    let s11 = 0, s12 = 0, s22 = 0;
+    for (const x of X) { const a = x[0] - m[0], b = x[1] - m[1]; s11 += a * a; s12 += a * b; s22 += b * b; }
+    return { mu: m, S: [[s11 / (n - 1), s12 / (n - 1)], [s12 / (n - 1), s22 / (n - 1)]] };
+  }
+
+  function fmt(v, k) {
+    if (!isFinite(v)) return '—';
+    if (Math.abs(v) < 0.5 * Math.pow(10, -k)) v = 0;
+    return (v < 0 ? '−' : '') + Math.abs(v).toFixed(k);
+  }
+
+  return { compare, covFromParams, chol2, mulberry32, makeRandn, sampleMVN, sampleStats, fmt, ellipseGeom };
+})();
+
+// ============================================================
+// Shared state: the two groups (raw units)
+// ============================================================
+const BASE = { mu1: 0, mu2: 0, s1: 1, s2: 1, r: 0.5 };
+const G = { a: Object.assign({}, BASE), b: Object.assign({}, BASE) };
+function groupObj(g) { return { mu: [g.mu1, g.mu2], S: LM.covFromParams(g.s1, g.s2, g.r) }; }
+const listeners = [];
+function notify() { listeners.forEach(fn => fn()); }
+
+// Palette from CSS variables
+const _css = getComputedStyle(document.documentElement);
+const C = {
+  teal: _css.getPropertyValue('--teal').trim(),
+  orange: _css.getPropertyValue('--orange').trim(),
+  purple: _css.getPropertyValue('--purple').trim(),
+  yellow: _css.getPropertyValue('--yellow').trim(),
+  text: _css.getPropertyValue('--text').trim(),
+  textDim: _css.getPropertyValue('--text-dim').trim(),
+  textBright: _css.getPropertyValue('--text-bright').trim(),
+  bgSurface: _css.getPropertyValue('--bg-surface').trim(),
+  mono: _css.getPropertyValue('--mono').trim(),
+  tealDim: 'rgba(45,212,191,0.12)',
+  orangeDim: 'rgba(249,115,22,0.12)',
+  tealPt: 'rgba(45,212,191,0.35)',
+  orangePt: 'rgba(249,115,22,0.35)',
+  grid: 'rgba(201,205,216,0.10)',
+  axis: 'rgba(201,205,216,0.28)',
+};
+
+// Canvas frame in pooled-SD units, fixed limits, equal scale on both axes
+const LIM = 4;
+function makeFrame(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = rect.width, h = rect.height;
+  const pad = { top: 18, right: 18, bottom: 36, left: 44 };
+  const plotW = w - pad.left - pad.right, plotH = h - pad.top - pad.bottom;
+  const s = Math.min(plotW, plotH) / (2 * LIM);
+  const cx0 = pad.left + plotW / 2, cy0 = pad.top + plotH / 2;
+  const half = s * LIM;
+  const box = { x0: cx0 - half, y0: cy0 - half, x1: cx0 + half, y1: cy0 + half };
+  return {
+    ctx, w, h, s, cx0, cy0, box,
+    toX: z => cx0 + z * s,
+    toY: z => cy0 - z * s,
+    fromX: px => (px - cx0) / s,
+    fromY: py => (cy0 - py) / s,
+  };
+}
+function drawGridAxes(F) {
+  const { ctx, box, toX, toY } = F;
+  ctx.clearRect(0, 0, F.w, F.h);
+  ctx.lineWidth = 1;
+  for (let v = -LIM; v <= LIM; v++) {
+    ctx.strokeStyle = v === 0 ? C.axis : C.grid;
+    ctx.beginPath(); ctx.moveTo(toX(v), box.y0); ctx.lineTo(toX(v), box.y1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(box.x0, toY(v)); ctx.lineTo(box.x1, toY(v)); ctx.stroke();
+  }
+  ctx.fillStyle = C.textDim;
+  ctx.font = `10px ${C.mono}`;
+  ctx.textAlign = 'center';
+  for (let v = -LIM; v <= LIM; v += 2) {
+    ctx.fillText(v.toString(), toX(v), box.y1 + 14);
+    ctx.textAlign = 'right';
+    ctx.fillText(v.toString(), box.x0 - 6, toY(v) + 3.5);
+    ctx.textAlign = 'center';
+  }
+  ctx.font = `11px ${C.mono}`;
+  ctx.fillText('Trait X (pooled-SD units)', F.cx0, box.y1 + 30);
+  ctx.save();
+  ctx.translate(box.x0 - 30, F.cy0);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Trait Y', 0, 0);
+  ctx.restore();
+}
+// Ellipse c + k * L * (cos t, sin t), L = Cholesky factor in the frame's units
+function drawEllipse(F, c, L, k, color, opts) {
+  const { ctx, toX, toY } = F;
+  const steps = 96;
+  ctx.beginPath();
+  for (let t = 0; t <= steps; t++) {
+    const th = 2 * Math.PI * t / steps, u = Math.cos(th) * k, v = Math.sin(th) * k;
+    const x = c[0] + L[0][0] * u, y = c[1] + L[1][0] * u + L[1][1] * v;
+    if (t === 0) ctx.moveTo(toX(x), toY(y)); else ctx.lineTo(toX(x), toY(y));
+  }
+  ctx.closePath();
+  if (opts.fill) { ctx.fillStyle = opts.fill; ctx.fill(); }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = opts.width || 2;
+  ctx.setLineDash(opts.dash || []);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+function drawCentroid(F, c, color, label) {
+  const { ctx, toX, toY } = F;
+  const px = toX(c[0]), py = toY(c[1]);
+  ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+  ctx.strokeStyle = C.bgSurface; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.fillStyle = C.textBright;
+  ctx.font = `bold 11px ${C.mono}`;
+  ctx.textAlign = 'left';
+  ctx.fillText(label, px + 11, py + 4);
+}
+function clipToBox(F) {
+  const b = F.box;
+  F.ctx.beginPath(); F.ctx.rect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0); F.ctx.clip();
+}
+// Standardize a group into the pooled-SD frame: centre and Cholesky factor
+function toFrame(g, sdp) {
+  const Sz = [[g.S[0][0] / (sdp[0] * sdp[0]), g.S[0][1] / (sdp[0] * sdp[1])],
+              [g.S[1][0] / (sdp[0] * sdp[1]), g.S[1][1] / (sdp[1] * sdp[1])]];
+  return { c: [g.mu[0] / sdp[0], g.mu[1] / sdp[1]], L: LM.chol2(Sz) };
+}
+</script>
+
+<script>
+// ============================================================
+// SECTION 1: population explorer
+// ============================================================
+(function() {
+'use strict';
+const canvas = document.getElementById('c-layers');
+const KEYS = ['mu1', 'mu2', 's1', 's2', 'r'];
+let linked = false, showPooled = true, activePreset = 'reset';
+const prev = {};
+
+// ---- Sliders
+function syncSliders(gk) {
+  KEYS.forEach(k => {
+    const el = document.getElementById(gk + '-' + k);
+    el.value = G[gk][k];
+    document.getElementById(gk + '-' + k + '-v').textContent = LM.fmt(G[gk][k], 2);
+  });
+}
+['a', 'b'].forEach(gk => KEYS.forEach(k => {
+  document.getElementById(gk + '-' + k).addEventListener('input', function() {
+    G[gk][k] = parseFloat(this.value);
+    if (linked && gk === 'a') { Object.assign(G.b, G.a); syncSliders('b'); }
+    document.getElementById(gk + '-' + k + '-v').textContent = LM.fmt(G[gk][k], 2);
+    setPreset(null);
+    notify();
+  });
+}));
+
+// ---- Presets: each changes exactly one layer of Group A, B stays baseline
+const PRESETS = {
+  reset: {
+    a: {},
+    cap: 'Both groups identical. Every readout is at its floor: D = 0, Frobenius = 0, GSD = 1, λ₁ = λ₂ = 1. The centroid and discriminant axes are undefined because there is no direction to point in.'
+  },
+  location: {
+    a: { mu1: 1 },
+    cap: '<strong>Location only.</strong> Group A’s centroid moved to (1, 0). D<sub>T</sub>, D<sub>D</sub> and the axis angle appeared. Frobenius, GSD and the eigenvalues did not budge: the two covariance matrices are still identical. Note D<sub>T</sub> (1.15) exceeds ‖d‖ (1.00): the discriminant axis tilts to use Trait Y as a suppressor.'
+  },
+  dispersion: {
+    a: { s1: Math.sqrt(1.5), s2: Math.sqrt(1.5) },
+    cap: '<strong>Scale only.</strong> Σ<sub>A</sub> = 1.5 × Σ<sub>B</sub>: same correlation, 50% more variance on both traits. Only GSD (1.22) and the volume part of the Riemannian distance moved. λ₁ = λ₂ = 1.5, so the anisotropy part is exactly 0. Both ellipses rescaled on screen because the axes are in pooled-SD units; their ratio is what changed.'
+  },
+  rotation: {
+    a: { r: -0.5 },
+    cap: '<strong>Rotation only.</strong> r<sub>A</sub> flipped from +0.5 to −0.5; standard deviations unchanged. Frobenius jumped to 1.00 and the Riemannian distance is all anisotropy. GSD stayed at exactly 1: |Σ| = 1 − r² is the same for ±0.5. Group A’s elongation (1.73) is unchanged; only its tilt turned from 45° to −45°.'
+  },
+  elongation: {
+    a: { s1: Math.sqrt(31 / 24), s2: Math.sqrt(31 / 24), r: 23 / 31 },
+    cap: '<strong>Elongation only.</strong> Σ<sub>A</sub> stretched along the same axes as Σ<sub>B</sub> (tilt still 45°), with |Σ| held at 0.75 so GSD stays at exactly 1. Frobenius moved (0.24) and so did the anisotropy part. Compare with Rotation: both move Frobenius, but this one changed the ellipse’s proportions (elongation 1.73 → 2.60) rather than its orientation.'
+  }
+};
+function setPreset(name) {
+  activePreset = name;
+  document.querySelectorAll('#preset-row .btn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+  document.getElementById('preset-caption').innerHTML = name ? PRESETS[name].cap : 'Free exploration — the readouts that changed on your last move are highlighted.';
+}
+document.querySelectorAll('#preset-row .btn').forEach(b => b.addEventListener('click', function() {
+  const p = PRESETS[this.dataset.preset];
+  Object.assign(G.a, BASE, p.a);
+  Object.assign(G.b, BASE);
+  setLinked(false);
+  syncSliders('a'); syncSliders('b');
+  setPreset(this.dataset.preset);
+  notify();
+}));
+
+// ---- Toggles
+function setLinked(v) {
+  linked = v;
+  document.getElementById('btn-link').classList.toggle('active', v);
+  document.getElementById('block-b').classList.toggle('linked', v);
+  document.querySelectorAll('#block-b input').forEach(el => { el.disabled = v; });
+}
+document.getElementById('btn-link').addEventListener('click', function() {
+  setLinked(!linked);
+  if (linked) { Object.assign(G.b, G.a); syncSliders('b'); setPreset(null); notify(); }
+});
+document.getElementById('btn-pooled').addEventListener('click', function() {
+  showPooled = !showPooled;
+  this.classList.toggle('active', showPooled);
+  draw();
+});
+
+// ---- Readouts
+function setStat(id, html, sub) {
+  const card = document.getElementById(id);
+  const val = card.querySelector('.fit-stat-value');
+  if (prev[id] !== undefined && prev[id] !== html) {
+    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+  }
+  prev[id] = html;
+  val.innerHTML = html;
+  if (sub !== undefined) card.querySelector('.fit-stat-sub').innerHTML = sub;
+}
+function updateReadouts(o) {
+  const f = LM.fmt;
+  setStat('st-DT', f(o.DT, 3));
+  setStat('st-dn', f(o.dNorm, 3));
+  setStat('st-DD', f(o.DD, 3));
+  setStat('st-ang', isNaN(o.angle) ? '—' : f(o.angle, 1) + '°');
+  setStat('st-ovl', f(o.ovl, 3), o.equalCov ? '2Φ(−D<sub>T</sub>/2)' : 'needs Σ<sub>A</sub> = Σ<sub>B</sub>');
+  document.getElementById('st-ovl').classList.toggle('dimmed', !o.equalCov);
+  setStat('st-frob', f(o.frob, 3));
+  setStat('st-rAB', f(o.rA, 2) + ' / ' + f(o.rB, 2));
+  setStat('st-orient', f(o.geomA.theta, 0) + '° / ' + f(o.geomB.theta, 0) + '°');
+  setStat('st-elong', f(o.geomA.elong, 2) + ' / ' + f(o.geomB.elong, 2));
+  setStat('st-gsd', f(o.gsd, 3));
+  setStat('st-area', f(o.gsd * o.gsd, 2));
+  setStat('st-lam', f(o.lam[0], 2) + ', ' + f(o.lam[1], 2));
+  setStat('st-riem', f(o.riem, 3));
+  setStat('st-vol', f(o.vol, 3));
+  setStat('st-aniso', f(o.aniso, 3));
+
+  document.getElementById('sum-loc').innerHTML = o.dNorm < 1e-9
+    ? 'Centroids coincide: every location index is 0 whatever the covariances do.'
+    : 'D<sub>T</sub> ≥ D<sub>D</sub> always; equal only when the angle is 0° (r<sub>pooled</sub> = <b>' + f(o.rP, 2) + '</b> here). Cohen’s d per trait: <b>(' + f(o.d[0], 2) + ', ' + f(o.d[1], 2) + ')</b>.';
+  document.getElementById('sum-shape').innerHTML = 'With p = 2 the normalised Frobenius distance is exactly |r<sub>A</sub> − r<sub>B</sub>| = <b>' + f(Math.abs(o.rA - o.rB), 3) + '</b>. It cannot tell a change of tilt from a change of elongation.';
+  document.getElementById('sum-disp').innerHTML = 'GSD is on an SD scale: A’s cloud is <b>' + f(o.gsd, 2) + '×</b> as wide as B’s per dimension. The raw determinant ratio (<b>' + f(Math.pow(o.gsd, 4), 2) + '</b>) is on a p-fold multiplicative scale and overstates it.';
+  document.getElementById('sum-both').innerHTML = 'mean log λ = <b>' + f((Math.log(o.lam[0]) + Math.log(o.lam[1])) / 2, 3) + '</b> = 2 log GSD = <b>' + f(2 * Math.log(o.gsd), 3) + '</b>. Volume part is 0 iff GSD = 1; anisotropy part is 0 iff Σ<sub>A</sub> is a scalar multiple of Σ<sub>B</sub>.';
+}
+
+// ---- Canvas
+let cur = null; // last computed comparison + frame data, reused for dragging
+function draw() {
+  const A = groupObj(G.a), B = groupObj(G.b);
+  const o = LM.compare(A, B);
+  const F = makeFrame(canvas);
+  const { ctx, toX, toY } = F;
+  drawGridAxes(F);
+  const zA = toFrame(A, o.sdp), zB = toFrame(B, o.sdp);
+  cur = { o, F, zA, zB };
+
+  ctx.save();
+  clipToBox(F);
+
+  // Pooled ellipse: unit-variance R_pooled ellipse at the pooled centroid
+  if (showPooled) {
+    const cP = [(zA.c[0] + zB.c[0]) / 2, (zA.c[1] + zB.c[1]) / 2];
+    drawEllipse(F, cP, LM.chol2(o.Rp), 1, C.axis, { dash: [3, 4], width: 1.2 });
+  }
+  // Group ellipses: 1 SD solid with faint fill, 2 SD dashed
+  drawEllipse(F, zB.c, zB.L, 2, C.orange, { dash: [6, 5], width: 1.2 });
+  drawEllipse(F, zA.c, zA.L, 2, C.teal, { dash: [6, 5], width: 1.2 });
+  drawEllipse(F, zB.c, zB.L, 1, C.orange, { fill: C.orangeDim, width: 2.2 });
+  drawEllipse(F, zA.c, zA.L, 1, C.teal, { fill: C.tealDim, width: 2.2 });
+
+  // Axes through the pooled centroid: centroid axis (d) and discriminant axis (R^-1 d)
+  if (o.dNorm > 1e-9) {
+    const cP = [(zA.c[0] + zB.c[0]) / 2, (zA.c[1] + zB.c[1]) / 2];
+    const ud = [o.d[0] / o.dNorm, o.d[1] / o.dNorm];
+    const aN = Math.hypot(o.a[0], o.a[1]);
+    const ua = [o.a[0] / aN, o.a[1] / aN];
+    const ext = 3 * LIM;
+    function line(u, color, dash, width) {
+      ctx.beginPath();
+      ctx.moveTo(toX(cP[0] - u[0] * ext), toY(cP[1] - u[1] * ext));
+      ctx.lineTo(toX(cP[0] + u[0] * ext), toY(cP[1] + u[1] * ext));
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.stroke(); ctx.setLineDash([]);
+    }
+    line(ud, C.textBright, [], 1.6);
+    line(ua, C.purple, [8, 5], 2);
+
+    // Angle arc between the two axes, on the side pointing toward A
+    const angD = Math.atan2(-ud[1], ud[0]);
+    const angA = Math.atan2(-ua[1], ua[0]);
+    let delta = angA - angD;
+    while (delta > Math.PI) delta -= 2 * Math.PI;
+    while (delta < -Math.PI) delta += 2 * Math.PI;
+    // Arc radius shrinks with the centroid separation so it never swallows the dots
+    const px = toX(cP[0]), py = toY(cP[1]);
+    const sepPx = Math.hypot(toX(zA.c[0]) - toX(zB.c[0]), toY(zA.c[1]) - toY(zB.c[1]));
+    const rArc = Math.max(12, Math.min(36, 0.38 * sepPx));
+    if (Math.abs(delta) > 0.004) {
+      ctx.beginPath();
+      ctx.arc(px, py, rArc, angD, angA, delta < 0);
+      ctx.strokeStyle = C.yellow; ctx.lineWidth = 2; ctx.stroke();
+    }
+    // Axis labels near the plot edge along each line
+    function edgeLabel(u, text, color, off, bold) {
+      const tX = u[0] > 0 ? (LIM - cP[0]) / u[0] : u[0] < 0 ? (-LIM - cP[0]) / u[0] : Infinity;
+      const tY = u[1] > 0 ? (LIM - cP[1]) / u[1] : u[1] < 0 ? (-LIM - cP[1]) / u[1] : Infinity;
+      const t = Math.min(tX, tY) * 0.86;
+      ctx.fillStyle = color;
+      ctx.font = `${bold ? 'bold ' : ''}11px ${C.mono}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(text, toX(cP[0] + u[0] * t), toY(cP[1] + u[1] * t) + off);
+    }
+    edgeLabel(ud, 'd', C.textBright, -8);
+    edgeLabel(ua, 'R⁻¹d', C.purple, 14);
+    // Degree readout sits with the discriminant label, where there is room
+    if (Math.abs(delta) > 0.004) edgeLabel(ua, '∠ ' + LM.fmt(o.angle, 1) + '°', C.yellow, 28, true);
+  }
+  ctx.restore();
+
+  drawCentroid(F, zB.c, C.orange, 'B');
+  drawCentroid(F, zA.c, C.teal, 'A');
+  updateReadouts(o);
+}
+
+// ---- Dragging centroids
+let dragging = null;
+function pointerPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+canvas.addEventListener('pointerdown', function(e) {
+  if (!cur) return;
+  const p = pointerPos(e), F = cur.F;
+  const cand = [['a', cur.zA.c], ['b', cur.zB.c]];
+  let best = null, bestD = 18;
+  for (const [gk, c] of cand) {
+    const dd = Math.hypot(F.toX(c[0]) - p.x, F.toY(c[1]) - p.y);
+    if (dd < bestD) { bestD = dd; best = gk; }
+  }
+  if (!best) return;
+  if (best === 'b' && linked) best = 'a';
+  dragging = best;
+  canvas.setPointerCapture(e.pointerId);
+  canvas.style.cursor = 'grabbing';
+  e.preventDefault();
+});
+canvas.addEventListener('pointermove', function(e) {
+  if (!dragging || !cur) return;
+  const p = pointerPos(e), F = cur.F, sdp = cur.o.sdp;
+  const zx = Math.max(-LIM + 0.2, Math.min(LIM - 0.2, F.fromX(p.x)));
+  const zy = Math.max(-LIM + 0.2, Math.min(LIM - 0.2, F.fromY(p.y)));
+  // Back to raw units; clamp to the slider range
+  G[dragging].mu1 = Math.max(-3, Math.min(3, zx * sdp[0]));
+  G[dragging].mu2 = Math.max(-3, Math.min(3, zy * sdp[1]));
+  if (linked) Object.assign(G.b, G.a);
+  syncSliders('a'); syncSliders('b');
+  setPreset(null);
+  notify();
+});
+function endDrag() { if (dragging) { dragging = null; canvas.style.cursor = 'crosshair'; } }
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+listeners.push(draw);
+let resizeTimer;
+window.addEventListener('resize', function() { clearTimeout(resizeTimer); resizeTimer = setTimeout(draw, 100); });
+syncSliders('a'); syncSliders('b');
+setPreset('reset');
+draw();
+})();
+</script>
+
+<script>
+// ============================================================
+// SECTION 2: sampling noise
+// ============================================================
+(function() {
+'use strict';
+const canvas = document.getElementById('c-sample');
+const nSlider = document.getElementById('n-slider');
+const nVal = document.getElementById('n-val');
+let seed = 20260917, n = 100, sample = null, avg = null;
+
+function nFromSlider() { return Math.round(50 * Math.pow(100, parseInt(nSlider.value) / 100)); }
+
+function drawOne(rngSeed, nn) {
+  const randn = LM.makeRandn(LM.mulberry32(rngSeed));
+  const A = groupObj(G.a), B = groupObj(G.b);
+  const XA = LM.sampleMVN(A.mu, A.S, nn, randn);
+  const XB = LM.sampleMVN(B.mu, B.S, nn, randn);
+  return { XA, XB, sA: LM.sampleStats(XA), sB: LM.sampleStats(XB) };
+}
+function resample() {
+  seed += 1;
+  sample = drawOne(seed, n);
+  avg = null;
+  render();
+}
+function average() {
+  const R = 200, acc = {};
+  const keys = ['DT', 'dNorm', 'DD', 'angle', 'frob', 'gsd', 'lam0', 'lam1', 'riem', 'vol', 'aniso'];
+  keys.forEach(k => { acc[k] = 0; });
+  let angleCount = 0;
+  for (let k = 0; k < R; k++) {
+    const s = drawOne(seed * 1000 + k + 1, n);
+    const o = LM.compare(s.sA, s.sB);
+    acc.DT += o.DT; acc.dNorm += o.dNorm; acc.DD += o.DD; acc.frob += o.frob; acc.gsd += o.gsd;
+    acc.lam0 += o.lam[0]; acc.lam1 += o.lam[1]; acc.riem += o.riem; acc.vol += o.vol; acc.aniso += o.aniso;
+    if (!isNaN(o.angle)) { acc.angle += o.angle; angleCount++; }
+  }
+  keys.forEach(k => { acc[k] /= R; });
+  acc.angle = angleCount ? acc.angle * R / angleCount : NaN;
+  avg = acc;
+  render();
+}
+
+const ROWS = [
+  ['D<sub>T</sub>', o => o.DT, 3],
+  ['‖d‖', o => o.dNorm, 3],
+  ['D<sub>D</sub>', o => o.DD, 3],
+  ['axis angle', o => o.angle, 1, '°'],
+  ['Frobenius', o => o.frob, 3],
+  ['GSD ratio', o => o.gsd, 3],
+  ['λ₁', o => o.lam[0], 3],
+  ['λ₂', o => o.lam[1], 3],
+  ['Riemannian d²', o => o.riem, 3],
+  [' volume part', o => o.vol, 3],
+  [' anisotropy part', o => o.aniso, 3],
+];
+function avgObj() { return avg ? { DT: avg.DT, dNorm: avg.dNorm, DD: avg.DD, angle: avg.angle, frob: avg.frob, gsd: avg.gsd, lam: [avg.lam0, avg.lam1], riem: avg.riem, vol: avg.vol, aniso: avg.aniso } : null; }
+
+function render() {
+  const A = groupObj(G.a), B = groupObj(G.b);
+  const pop = LM.compare(A, B);
+  const smp = LM.compare(sample.sA, sample.sB);
+  const F = makeFrame(canvas);
+  const { ctx, toX, toY } = F;
+  drawGridAxes(F);
+  ctx.save();
+  clipToBox(F);
+
+  // Points, standardised by the population pooled SD so the frame matches Section 1
+  const sdp = pop.sdp;
+  function points(X, color) {
+    ctx.fillStyle = color;
+    const rad = n > 1500 ? 1.4 : n > 400 ? 2 : 2.6;
+    for (const x of X) { ctx.beginPath(); ctx.arc(toX(x[0] / sdp[0]), toY(x[1] / sdp[1]), rad, 0, Math.PI * 2); ctx.fill(); }
+  }
+  points(sample.XB, C.orangePt);
+  points(sample.XA, C.tealPt);
+
+  // Population 1-SD contours (dashed) and sample 1-SD contours (solid)
+  const pA = toFrame(A, sdp), pB = toFrame(B, sdp);
+  drawEllipse(F, pB.c, pB.L, 1, C.orange, { dash: [5, 5], width: 1.3 });
+  drawEllipse(F, pA.c, pA.L, 1, C.teal, { dash: [5, 5], width: 1.3 });
+  const eA = toFrame(sample.sA, sdp), eB = toFrame(sample.sB, sdp);
+  drawEllipse(F, eB.c, eB.L, 1, C.orange, { width: 2.2 });
+  drawEllipse(F, eA.c, eA.L, 1, C.teal, { width: 2.2 });
+  ctx.restore();
+  drawCentroid(F, eB.c, C.orange, 'B');
+  drawCentroid(F, eA.c, C.teal, 'A');
+
+  document.getElementById('sample-meta').textContent =
+    'n = ' + n + ' per group · seed ' + seed + ' · sample r: A = ' + LM.fmt(smp.rA, 2) + ', B = ' + LM.fmt(smp.rB, 2) +
+    ' · population r: A = ' + LM.fmt(pop.rA, 2) + ', B = ' + LM.fmt(pop.rB, 2);
+
+  // Table
+  const av = avgObj();
+  const tb = document.querySelector('#sample-table tbody');
+  tb.innerHTML = ROWS.map(([label, get, k, unit]) => {
+    const u = unit || '';
+    const fmtv = v => (isNaN(v) ? '—' : LM.fmt(v, k) + u);
+    return '<tr' + (label.startsWith('Frob') || label.startsWith('Riem') ? ' class="floor"' : '') + '>' +
+      '<td>' + label + '</td>' +
+      '<td class="pop">' + fmtv(get(pop)) + '</td>' +
+      '<td class="samp">' + fmtv(get(smp)) + '</td>' +
+      '<td class="avg">' + (av ? fmtv(get(av)) : '<span style="color:var(--text-dim)">press Average</span>') + '</td></tr>';
+  }).join('');
+}
+
+nSlider.addEventListener('input', function() {
+  n = nFromSlider();
+  nVal.textContent = n;
+  sample = drawOne(seed, n);
+  avg = null;
+  render();
+});
+document.getElementById('btn-resample').addEventListener('click', resample);
+document.getElementById('btn-average').addEventListener('click', average);
+
+// When Section 1 changes the populations, redraw with the current seed
+listeners.push(function() { sample = drawOne(seed, n); avg = null; render(); });
+let resizeTimer;
+window.addEventListener('resize', function() { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 100); });
+n = nFromSlider();
+nVal.textContent = n;
+sample = drawOne(seed, n);
+render();
+})();
+</script>
+
+<script>
+// ============================================================
+// Info modals
+// ============================================================
+const infoContent = {
+  units: {
+    title: 'What are the axes of the canvas?',
+    badge: 'pooled-SD units',
+    body: `
+      <p>Both traits are shown in <strong>pooled-SD units</strong>: each axis is divided by the square root of the average of the two groups’ variances on that trait. This is the space in which Cohen’s <em>d</em>, Mahalanobis <em>D</em>, D<sub>D</sub> and the axis angle are all defined, so it is the only frame in which the picture and the numbers agree exactly.</p>
+      <p>The side effect: changing one group’s spread changes the ruler, so <em>both</em> ellipses rescale on screen. Their ratio is what you should read. The sliders themselves are in raw trait units.</p>
+      <p>The faint dashed ellipse is the <strong>pooled</strong> covariance Σ<sub>pooled</sub> = (Σ<sub>A</sub> + Σ<sub>B</sub>)/2 drawn at the pooled centroid. In these units it always has unit variance on both axes; only its tilt changes. It is the ruler <em>D</em> is measured with.</p>
+    `
+  },
+  location: {
+    title: 'Dₜ versus Dᴅ: two ways to collapse d onto one axis',
+    badge: 'location layer',
+    body: `
+      <p>With two traits, the location difference is a <em>vector</em> d = (d₁, d₂) of Cohen’s <em>d</em> values. To get one effect size you have to project the two groups onto a single axis. Two natural choices:</p>
+      <p><strong>The centroid axis.</strong> Weight each trait by its own <em>d</em>. The composite is z′d/‖d‖, and the separation it achieves is</p>
+      <div class="formula">D<sub>D</sub> = ‖d‖² / √(d′Rd)</div>
+      <p><strong>The discriminant axis.</strong> Weight each trait by what it adds <em>given the other</em>: a = R<sup>−1</sup>d. This is Fisher’s linear discriminant, and the separation it achieves is the Mahalanobis distance</p>
+      <div class="formula">D<sub>T</sub> = √(d′R<sup>−1</sup>d)</div>
+      <p>D<sub>T</sub> ≥ D<sub>D</sub> always, because the discriminant is the <em>best</em> linear separator. They are equal only when d is an eigenvector of R — in two dimensions, when r = 0 or when d₁ = ±d₂. The angle on the canvas is the angle between d and R<sup>−1</sup>d; it is 0° exactly when the two effect sizes coincide.</p>
+      <p>‖d‖ is the plain Euclidean length of the d vector. It is what D<sub>D</sub> would be if the traits were uncorrelated, and it is shown for contrast.</p>
+      <p>The <strong>overlap coefficient</strong> 2Φ(−D/2) is the shared area under two normal curves separated by D with equal variance. It is only valid when Σ<sub>A</sub> = Σ<sub>B</sub>, which is why it dims otherwise.</p>
+    `
+  },
+  shape: {
+    title: 'The Frobenius distance between correlation matrices',
+    badge: 'covariation layer',
+    body: `
+      <p>Take the two correlation matrices, subtract them element by element, and compute the root sum of squares of the result. Divided by √(p(p−1)) so that it lies in [0, 1] for any number of variables, this is the normalised Frobenius distance:</p>
+      <div class="formula">‖R<sub>A</sub> − R<sub>B</sub>‖<sub>F</sub> / √(p(p−1))</div>
+      <p>With p = 2 there is only one off-diagonal correlation, so it reduces exactly to |r<sub>A</sub> − r<sub>B</sub>|. The code computes it generically anyway.</p>
+      <p>It is a distance between <em>correlation</em> matrices, so it ignores the standard deviations (scale) entirely. What it cannot do is distinguish a change of <strong>tilt</strong> from a change of <strong>elongation</strong>: an ellipse rotated by 90° and an ellipse stretched along its existing axes can produce the same Frobenius distance. The two extra readouts (tilt and elongation of each group’s ellipse) are there to make the difference visible, because the Frobenius number alone cannot.</p>
+    `
+  },
+  dispersion: {
+    title: 'Why the 1/(2p) power?',
+    badge: 'scale layer',
+    body: `
+      <p>The determinant |Σ| is the <em>generalized variance</em>: the squared volume of the 1-SD ellipsoid. Because it is a product of <em>p</em> variances, it lives on a p-fold multiplicative scale. If every SD in Group A is 1.2 times the corresponding SD in Group B, the determinant ratio is 1.2<sup>2p</sup> — already 2.07 for two traits and 6.2 for five. Reported raw, it exaggerates.</p>
+      <div class="formula">GSD ratio = (|Σ<sub>A</sub>| / |Σ<sub>B</sub>|)<sup>1/(2p)</sup></div>
+      <p>The 1/(2p) power undoes both the squaring and the product, so the result reads as an ordinary SD ratio: “Group A’s cloud is this many times as wide, per dimension.” For two traits it is the fourth root of the determinant ratio. The card next to it shows GSD², the ratio of ellipse areas, which is the same thing on an area scale.</p>
+    `
+  },
+  riemann: {
+    title: 'Relative eigenvalues and the Riemannian split',
+    badge: 'scale + covariation',
+    body: `
+      <p>The cleanest way to compare two covariance matrices is to ask how Σ<sub>A</sub> looks <em>in the coordinates of</em> Σ<sub>B</sub>. The eigenvalues λ<sub>i</sub> of Σ<sub>B</sub><sup>−1</sup>Σ<sub>A</sub> answer that: they are the factors by which A’s spread exceeds B’s along each of the principal directions of the comparison. If Σ<sub>A</sub> = Σ<sub>B</sub>, every λ<sub>i</sub> = 1.</p>
+      <p>The affine-invariant (Riemannian) distance between the two matrices is built from their logs:</p>
+      <div class="formula">d² = Σ (log λ<sub>i</sub>)²</div>
+      <p>and it splits exactly, like a total sum of squares, into a mean part and a deviation part:</p>
+      <div class="formula">d² = p·(mean log λ)² + Σ (log λ<sub>i</sub> − mean log λ)²</div>
+      <p>The first term is the <strong>volume part</strong>. It is zero exactly when GSD = 1, because mean log λ = (1/p) log(|Σ<sub>A</sub>|/|Σ<sub>B</sub>|) = 2 log GSD. The second is the <strong>anisotropy part</strong>: zero exactly when all λ<sub>i</sub> are equal, i.e. when Σ<sub>A</sub> is a scalar multiple of Σ<sub>B</sub>. That is how the scale layer and the covariation layer connect: one distance, two orthogonal pieces, one per layer.</p>
+      <p>There is a second way to see the λ<sub>i</sub>. <em>Whiten</em> group B — apply a linear transform that turns its cloud into a unit circle — and apply the same transform to group A. The λ<sub>i</sub> are the variances of the transformed A cloud along its own principal axes. There are many whitening transforms (ZCA-cor, which <a class="ref" href="https://doi.org/10.1371/journal.pone.0287784" target="_blank">Del Giudice (2023)</a> uses to equalise covariance matrices in a relative density cloud; Cholesky; PCA), and they rotate the picture differently, but they all give the same λ<sub>i</sub>: any whitening W satisfies W′W = Σ<sub>B</sub><sup>−1</sup>, so WΣ<sub>A</sub>W′ always has the eigenvalues of Σ<sub>B</sub><sup>−1</sup>Σ<sub>A</sub>.</p>
+      <p>Unlike the Frobenius distance, this one is invariant to any linear change of the trait scales and treats Σ and Σ<sup>−1</sup> symmetrically (swapping A and B leaves it unchanged).</p>
+    `
+  },
+  floor: {
+    title: 'Why estimated distances cannot average to zero',
+    badge: 'sampling',
+    body: `
+      <p>An estimated mean difference is unbiased: on average over repeated samples it equals the population value, because sampling error pushes it up as often as down. A <em>distance</em> is non-negative, so sampling error can only push it away from zero. Its average over repeated samples therefore sits above the population value — and if the population value is zero, above zero.</p>
+      <p>For Mahalanobis <em>D</em> the effect is well known: the sample D² has expectation roughly D² + p(n<sub>A</sub> + n<sub>B</sub>)/(n<sub>A</sub>n<sub>B</sub>) under equal covariances, which is why a bias-corrected D<sub>u</sub> is used in practice. For the Frobenius distance between two correlation matrices the mechanism is the same: each sample correlation has standard error about (1 − r²)/√n, the difference of two independent ones has SD √2 times that, and the expected absolute difference is about 0.8 of that SD.</p>
+      <p>Squared distances (the Riemannian d²) shrink as 1/n rather than 1/√n, because they square the error. Ratios that can fall on either side of 1 (GSD) have no floor: their errors average out.</p>
+      <p>The “Average 200 resamples” button estimates the floor for the current populations and <em>n</em> directly, so the question “is this distance larger than noise?” can be answered by inspection.</p>
+    `
+  }
+};
+
+function showInfo(key) {
+  const content = infoContent[key];
+  if (!content) return;
+  document.getElementById('info-modal-content').innerHTML = `
+    <div class="info-modal-badge">${content.badge}</div>
+    <h3>${content.title}</h3>
+    ${content.body}`;
+  document.getElementById('info-overlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+function closeInfo() {
+  document.getElementById('info-overlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeInfo(); });
+</script>

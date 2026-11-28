@@ -215,6 +215,98 @@ draft: true
     margin-top: 8px;
   }
 
+  /* Section 1b — regression analogy */
+  .subsection {
+    margin-top: 48px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+  }
+  .subsection h3 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.2em;
+    color: var(--text-bright);
+    margin-bottom: 14px;
+  }
+  .subsection p {
+    max-width: 680px;
+    margin-bottom: 16px;
+  }
+
+  .analogy-eq {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 20px 0 24px;
+  }
+  .analogy-eq-side {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px 18px;
+  }
+  .analogy-eq-side.teal { border-left: 3px solid var(--teal); }
+  .analogy-eq-side.orange { border-left: 3px solid var(--orange); }
+  .analogy-eq-label {
+    font-family: var(--mono);
+    font-size: 0.72em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+  .analogy-eq-formula {
+    font-family: var(--mono);
+    font-size: 1.15em;
+    color: var(--text-bright);
+    margin-bottom: 10px;
+  }
+  .analogy-eq-sub {
+    font-family: var(--mono);
+    font-size: 0.72em;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+
+  /* Live two-route readout */
+  .route-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .route-lead {
+    font-size: 0.8em;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-bottom: 10px;
+    min-height: 2.6em;
+  }
+  .route-line {
+    font-family: var(--mono);
+    font-size: 0.8em;
+    color: var(--text);
+    line-height: 1.9;
+  }
+  .route-result {
+    font-family: var(--mono);
+    font-size: 0.82em;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .route-result .big { font-size: 1.15em; font-weight: 600; }
+  .route-identity {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 0.82em;
+    color: var(--text);
+    text-align: center;
+    line-height: 2;
+  }
+  .route-identity .check { color: var(--teal); font-weight: 600; }
+
   @media (max-width: 640px) {
     .d-sliders { grid-template-columns: repeat(5, 1fr); gap: 4px; }
     .d-slider-cell input[type="range"] { height: 60px; }
@@ -223,6 +315,9 @@ draft: true
     .mf-grid { grid-template-columns: 1fr !important; }
     .wt-grid { grid-template-columns: 1fr; }
     .wt-canvas { height: 320px; }
+    .analogy-eq { grid-template-columns: 1fr; }
+    .route-grid { grid-template-columns: 1fr; }
+    .route-lead { min-height: 0; }
   }
 </style>
 
@@ -307,7 +402,62 @@ draft: true
       <strong>Try this:</strong> Set both <em>d</em>'s to positive (say, 0.80 and 0.60) and increase the correlation. The Mahalanobis D <em>decreases</em> &mdash; because correlated variables with same-sign <em>d</em>'s are partly redundant. Now flip d<sub>2</sub> to negative and watch D <em>increase</em>: when correlated variables pull in opposite directions, that pattern is especially diagnostic of group membership.
     </div>
 
-    <p style="margin-top:16px; font-size:0.88em; color:var(--text-dim)">Formally, the simple composite corresponds to M-F<sub>D</sub> (sex-directionality) and the Mahalanobis composite to M-F<sub>T</sub> (sex-typicality) in <a class="ref" href="https://doi.org/10.3758/s13428-024-02369-5" target="_blank">Del Giudice (2024)</a>. Section 2 explores all four indices with more variables.</p>
+    <div class="note warn" style="margin-top:12px">
+      <strong>Then try this:</strong> Set d<sub>1</sub> = 1.50, d<sub>2</sub> = 0.00, and <em>r</em> = 0.80. X<sub>2</sub> has <em>no</em> mean difference at all, so the simple composite ignores it and separates the groups by 1.50. Yet D climbs to 2.50, and the Mahalanobis weight on X<sub>2</sub> is large and <em>negative</em>. This is classical <strong>suppression</strong>: X<sub>2</sub> carries no signal of its own but soaks up the noise it shares with X<sub>1</sub>, sharpening what is left. A trait with <em>d</em> &asymp; 0 is not a trait that can be dropped. The same mechanism drives beta weights in <a class="ref" href="/visualizations/multicollinearity/">multiple regression</a> &mdash; which is not a coincidence.
+    </div>
+
+    <!-- ===== Section 1b: the regression analogy ===== -->
+    <div class="subsection" id="sec1b">
+      <h3>D is not an exotic effect size<button class="info-btn" onclick="showInfo('regressionAnalogy')">?</button></h3>
+
+      <p>Everything above is a calculation most readers have already done many times, under a different name. Set the formula for the squared multiple correlation beside the formula for squared Mahalanobis distance:</p>
+
+      <div class="analogy-eq">
+        <div class="analogy-eq-side teal">
+          <div class="analogy-eq-label">Multiple regression</div>
+          <div class="analogy-eq-formula">R&sup2; = <strong>r</strong>&prime;<strong>C</strong><sup>&minus;1</sup><strong>r</strong></div>
+          <div class="analogy-eq-sub">
+            <strong>r</strong> = validities, i.e. each predictor's correlation with the criterion<br>
+            <strong>C</strong> = correlations among the predictors
+          </div>
+        </div>
+        <div class="analogy-eq-side orange">
+          <div class="analogy-eq-label">Mahalanobis distance</div>
+          <div class="analogy-eq-formula">D&sup2; = <strong>d</strong>&prime;<strong>C</strong><sup>&minus;1</sup><strong>d</strong></div>
+          <div class="analogy-eq-sub">
+            <strong>d</strong> = effect sizes, i.e. each variable's standardized group difference<br>
+            <strong>C</strong> = correlations among the variables, pooled within group
+          </div>
+        </div>
+      </div>
+
+      <p>The same quadratic form, with one input swapped: a vector of correlations with a criterion becomes a vector of differences between two groups. The inverse correlation matrix does the identical job in both &mdash; it discounts what the variables share so that each one is credited only with what it uniquely adds.</p>
+
+      <p>The resemblance is not merely notational. If you code sex as a 0/1 dummy and regress it on X<sub>1</sub> and X<sub>2</sub>, the resulting regression weights are exactly proportional to the Mahalanobis weights <strong>a</strong> = <strong>C</strong><sup>&minus;1</sup><strong>d</strong> drawn as the orange arrow above. Fisher derived the discriminant function this way. So the two routes below are not analogies of each other &mdash; they are the same quantity in two coordinate systems:</p>
+
+      <div class="wt-card">
+        <div class="wt-card-title">Two routes, one number &mdash; both computed from the sliders above</div>
+        <div class="route-grid">
+          <div>
+            <div class="route-lead">Regress the 0/1 sex dummy on X<sub>1</sub> and X<sub>2</sub>, the ordinary way.</div>
+            <div class="route-line" id="route-reg"></div>
+            <div class="route-result" id="route-reg-res"></div>
+          </div>
+          <div>
+            <div class="route-lead">Take the group differences and the within-group correlation, the Mahalanobis way.</div>
+            <div class="route-line" id="route-mah"></div>
+            <div class="route-result" id="route-mah-res"></div>
+          </div>
+        </div>
+        <div class="route-identity" id="route-identity"></div>
+      </div>
+
+      <div class="note">
+        <strong>Why D has no ceiling.</strong> R&sup2; is trapped in [0, 1] because it is a proportion of variance; D&sup2; runs to infinity because it is a squared distance. The mapping between them is monotone but severely compressive: by the time two groups are separated by D = 2.0 &mdash; a chasm by any behavioural standard &mdash; sex still explains only 50% of the variance in the best possible composite. This is the multivariate version of the familiar complaint that a large <em>d</em> converts into an unimpressive <em>r</em>. Neither number is wrong; they answer different questions.
+      </div>
+
+      <p style="margin-top:16px; font-size:0.88em; color:var(--text-dim)">Formally, the simple composite corresponds to M-F<sub>D</sub> (sex-directionality) and the Mahalanobis composite to M-F<sub>T</sub> (sex-typicality) in <a class="ref" href="https://doi.org/10.3758/s13428-024-02369-5" target="_blank">Del Giudice (2024)</a>. Section 2 explores all four indices with more variables.</p>
+    </div>
   </div>
 
   <!-- ============ SECTION 2: INTERACTIVE EXPLORER ============ -->
@@ -561,6 +711,9 @@ draft: true
     <div class="note">
       Raw D increases with the number of variables, partly because each added variable contributes sampling noise to the distance estimate. The bias-corrected estimator D<sub>u</sub> = &radic;max(0, D&sup2;(n<sub>m</sub>+n<sub>f</sub>&minus;p&minus;3)/(n<sub>m</sub>+n<sub>f</sub>&minus;2) &minus; p(n<sub>m</sub>+n<sub>f</sub>)/(n<sub>m</sub>n<sub>f</sub>)) removes this inflation. When reliability is low and <em>p</em> is large, the correction can be dramatic.
     </div>
+    <div class="note">
+      <strong>The same problem, under a familiar name.</strong> R&sup2; climbs whenever a predictor is added, because each one fits a little noise along with whatever signal it carries; that is why we report adjusted R&sup2; rather than the raw value. D&sup2; inflates with the number of variables for exactly the same reason, and D<sub>u</sub> is its adjusted counterpart. Given that R&sup2; = <em>pq</em>D&sup2;/(1 + <em>pq</em>D&sup2;) &mdash; see <a href="#sec1b">Section 1</a> &mdash; this is not an analogy but the same shrinkage problem seen through a different transformation. Nothing about the correction is peculiar to Mahalanobis distance.
+    </div>
     <div class="note warn">
       This demonstrates a genuine tradeoff: domain-level analysis is more reliable and stable, but may miss sex differences that emerge at the facet level. There is no universally "correct" level of aggregation &mdash; the choice depends on the research question.
     </div>
@@ -645,6 +798,7 @@ function genMVN2(mu, r, n) {
 
 function fmt(v) { return (v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(2); }
 function fmtP(v) { return (v < 0 ? '\u2212' : '+') + Math.abs(v).toFixed(2); }
+function f3(v) { return (v < 0 ? '\u2212' : '') + Math.abs(v).toFixed(3); }
 
 function wtUpdate() {
   const d1 = parseInt(document.getElementById('wt-d1').value) / 100;
@@ -679,8 +833,12 @@ function wtUpdate() {
   const D2 = d1 * a1 + d2 * a2;
   const DM = Math.sqrt(Math.max(0, D2));
 
-  // D_D (group-level effect size for mf.D) = ||d||
-  const DD = dNorm;
+  // Group separation achieved by the simple (d-weighted) composite z'd/||d||.
+  // Mean difference on that composite is ||d||; its within-group SD is
+  // sqrt(d'Rd)/||d||, so the standardized separation is ||d||^2 / sqrt(d'Rd).
+  // This equals ||d|| only when R = I; otherwise it is strictly below DM.
+  const dRd = d1*d1 + d2*d2 + 2 * r * d1 * d2;
+  const DD = (dNorm > 1e-8 && dRd > 1e-12) ? (dNorm * dNorm) / Math.sqrt(dRd) : 0;
 
   // Angle between d-vector and discriminant axis
   const aDot = d1*a1 + d2*a2;
@@ -689,6 +847,25 @@ function wtUpdate() {
   if (dNorm > 1e-8 && aNorm > 1e-8) {
     angle = Math.acos(Math.min(1, Math.max(-1, aDot / (dNorm * aNorm)))) * 180 / Math.PI;
   }
+
+  // --- Regression route to the same quantity (equal group sizes => pq = 1/4) ---
+  const PQ = 0.25;
+  // Point-biserial validity of each variable with the 0/1 sex dummy
+  const rb1 = d1 / Math.sqrt(d1*d1 + 1/PQ);
+  const rb2 = d2 / Math.sqrt(d2*d2 + 1/PQ);
+  // Total (whole-sample) correlation. In the within-standardized metric the
+  // total covariance is T = R + pq*dd', so the variables' total variances
+  // exceed 1 and their total correlation exceeds the within-group r.
+  const t11 = 1 + PQ*d1*d1, t22 = 1 + PQ*d2*d2, t12 = r + PQ*d1*d2;
+  const cTot = t12 / Math.sqrt(t11 * t22);
+  const detC = 1 - cTot*cTot;
+  // R^2 = r'C^{-1}r computed the ordinary regression way
+  const R2reg = detC > 1e-12
+    ? Math.max(0, (rb1*rb1 + rb2*rb2 - 2*cTot*rb1*rb2) / detC)
+    : 0;
+  // R^2 implied by the Mahalanobis route
+  const R2mah = PQ * D2 / (1 + PQ * D2);
+  const Rreg = Math.sqrt(R2reg);
 
   // --- Draw scatter ---
   drawWTScatter(dataF, dataM, d1, d2, a1, a2, dNorm, aNorm, r);
@@ -714,14 +891,49 @@ function wtUpdate() {
     'Adjusted weights (accounting for <em>r</em>):<br>' +
     'X<sub>1</sub> &times; <span class="wt-val-o">' + fmt(a1) + '</span> + ' +
     'X<sub>2</sub> &times; <span class="wt-val-o">' + fmt(a2) + '</span>' +
-    '<div class="wt-eq">Upweights variables with unique information,<br>downweights redundant overlap.</div>';
+    '<div class="wt-eq">Upweights variables with unique information,<br>downweights redundant overlap. These are also<br>' +
+    'the weights you get by regressing group<br>membership on X<sub>1</sub> and X<sub>2</sub> &mdash; see below.</div>';
 
   document.getElementById('wt-step-compare').innerHTML =
     '<div style="display:flex;gap:40px;flex-wrap:wrap;justify-content:center;align-items:baseline">' +
     '<div><span style="color:var(--teal)">Simple</span> separation = <span class="wt-val" style="font-size:1.15em">' + DD.toFixed(2) + '</span></div>' +
     '<div><span style="color:var(--orange)">Mahalanobis D</span> = <span class="wt-val-o" style="font-size:1.15em">' + DM.toFixed(2) + '</span></div>' +
     '<div>Angle between axes = <span style="color:var(--text-bright);font-weight:600">' + angle.toFixed(1) + '&deg;</span></div>' +
-    '</div>';
+    '</div>' +
+    '<div class="wt-eq" style="text-align:center">Both are group separations in within-group SD units. ' +
+    'The Mahalanobis axis is optimal, so D is never smaller;<br>the two coincide exactly when <em>r</em> = 0.</div>';
+
+  // --- Two-route readout (regression analogy) ---
+  document.getElementById('route-reg').innerHTML =
+    'validity <em>r</em><sub>1</sub> &nbsp;= <span class="wt-val">' + f3(rb1) + '</span><br>' +
+    'validity <em>r</em><sub>2</sub> &nbsp;= <span class="wt-val">' + f3(rb2) + '</span><br>' +
+    'total <em>r</em>(X<sub>1</sub>, X<sub>2</sub>) = <span class="wt-val">' + f3(cTot) + '</span>';
+
+  document.getElementById('route-reg-res').innerHTML =
+    'R&sup2; = <strong>r</strong>&prime;<strong>C</strong><sup>&minus;1</sup><strong>r</strong> = ' +
+    '<span class="wt-val big">' + f3(R2reg) + '</span><br>' +
+    'R &nbsp;= <span class="wt-val">' + f3(Rreg) + '</span>';
+
+  document.getElementById('route-mah').innerHTML =
+    'effect size <em>d</em><sub>1</sub> = <span class="wt-val-o">' + fmt(d1) + '</span><br>' +
+    'effect size <em>d</em><sub>2</sub> = <span class="wt-val-o">' + fmt(d2) + '</span><br>' +
+    'within <em>r</em>(X<sub>1</sub>, X<sub>2</sub>) = <span class="wt-val-o">' + fmt(r) + '</span>';
+
+  document.getElementById('route-mah-res').innerHTML =
+    'D&sup2; = <strong>d</strong>&prime;<strong>C</strong><sup>&minus;1</sup><strong>d</strong> = ' +
+    '<span class="wt-val-o big">' + f3(D2) + '</span><br>' +
+    'D &nbsp;= <span class="wt-val-o">' + f3(DM) + '</span>';
+
+  const agree = Math.abs(R2reg - R2mah) < 1e-9;
+  const chk = agree ? ' <span class="check">&#10003;</span>' : '';
+  const Dback = R2reg < 1 ? 2 * Rreg / Math.sqrt(1 - R2reg) : Infinity;
+  document.getElementById('route-identity').innerHTML =
+    'R&sup2; = D&sup2; / (D&sup2; + 4) = ' + f3(D2) + ' / ' + f3(D2 + 4) + ' = ' +
+    '<span class="wt-val">' + f3(R2mah) + '</span>' + chk + '<br>' +
+    'D = 2R / &radic;(1 &minus; R&sup2;) = <span class="wt-val-o">' +
+    (isFinite(Dback) ? f3(Dback) : '&infin;') + '</span>' + chk +
+    '<div style="font-size:0.88em;color:var(--text-dim);margin-top:6px">' +
+    'The 4 is 1/<em>pq</em> for equal group sizes; in general R&sup2; = <em>pq</em>D&sup2; / (1 + <em>pq</em>D&sup2;).</div>';
 }
 
 function drawWTScatter(dataF, dataM, d1, d2, a1, a2, dNorm, aNorm, r) {
@@ -2342,7 +2554,7 @@ const infoContent = {
     body: `
       <p>The raw weighted sum <strong>z</strong>′<strong>d</strong> gives each person a score, but its scale depends on the number of variables and the magnitude of the <em>d</em> values. To make the score interpretable, we normalize.</p>
       <p>Dividing by ‖<strong>d</strong>‖ = √(d₁² + d₂² + … + d_p²) ensures that the <strong>within-group standard deviation of M-F<sub>D</sub> is approximately 1</strong>. This works because, in the standardized data, the within-group variance of <strong>z</strong>′<strong>d</strong> is <strong>d</strong>′<strong>Rd</strong>. Dividing by ‖<strong>d</strong>‖ gives variance <strong>d</strong>′<strong>Rd</strong> / ‖<strong>d</strong>‖². When variables are uncorrelated (<strong>R</strong> = <strong>I</strong>), this is exactly 1. With nonzero correlations it is only approximately 1 — and that is by design: M-F<sub>D</sub> deliberately ignores the correlation structure.</p>
-      <p>The group-level effect size on this composite — the distance between the male and female means of M-F<sub>D</sub>, in within-group SD units — equals ‖<strong>d</strong>‖, the Euclidean norm of the <em>d</em>-vector. This quantity is sometimes called D<sub>D</sub>.</p>
+      <p>The raw distance between the male and female means of M-F<sub>D</sub> is ‖<strong>d</strong>‖, the Euclidean norm of the <em>d</em>-vector; this quantity is sometimes called D<sub>D</sub>. An effect size, however, needs that distance expressed in within-group SD units, and the composite's SD is √(<strong>d</strong>′<strong>Rd</strong>)/‖<strong>d</strong>‖ rather than exactly 1. The separation actually achieved is therefore ‖<strong>d</strong>‖² / √(<strong>d</strong>′<strong>Rd</strong>) — the number reported as <em>simple separation</em> in the walkthrough. It equals ‖<strong>d</strong>‖ when <strong>R</strong> = <strong>I</strong>, and falls below it whenever correlations inflate the composite's variance.</p>
     `
   },
   normT: {
@@ -2353,7 +2565,28 @@ const infoContent = {
       <p>A nice identity makes this normalization especially meaningful. Since <strong>a</strong> = <strong>R</strong><sup>−1</sup><strong>d</strong>, we have:</p>
       <p style="text-align:center"><strong>a</strong>′<strong>Ra</strong> = (<strong>R</strong><sup>−1</sup><strong>d</strong>)′<strong>R</strong>(<strong>R</strong><sup>−1</sup><strong>d</strong>) = <strong>d</strong>′<strong>R</strong><sup>−1</sup><strong>d</strong> = D²</p>
       <p>So √(<strong>a</strong>′<strong>Ra</strong>) = D, the Mahalanobis distance itself. The normalization constant <em>is</em> the multivariate effect size.</p>
-      <p>The group-level effect size on the M-F<sub>T</sub> composite therefore equals D. Because the discriminant function is the <em>optimal</em> linear separator, D ≥ D<sub>D</sub> = ‖<strong>d</strong>‖ always — no other weighting of the variables can produce a larger group-level effect size.</p>
+      <p>The group-level effect size on the M-F<sub>T</sub> composite therefore equals D. Because the discriminant function is the <em>optimal</em> linear separator, no weighting of the variables can produce a larger group-level effect size: for any weights <strong>w</strong>, (<strong>w</strong>′<strong>d</strong>)² / (<strong>w</strong>′<strong>Rw</strong>) ≤ D². Setting <strong>w</strong> = <strong>d</strong> gives the M-F<sub>D</sub> composite, so its separation ‖<strong>d</strong>‖²/√(<strong>d</strong>′<strong>Rd</strong>) is always ≤ D, with equality only when <strong>R</strong> = <strong>I</strong> (or, more generally, when <strong>d</strong> happens to be an eigenvector of <strong>R</strong>).</p>
+    `
+  },
+  regressionAnalogy: {
+    title: 'How does D relate to multiple regression?',
+    badge: 'analogy',
+    body: `
+      <p>The two formulas are the same quadratic form:</p>
+      <p style="text-align:center">R² = <strong>r</strong>′<strong>C</strong><sup>−1</sup><strong>r</strong> &nbsp;&nbsp;&nbsp;&nbsp; D² = <strong>d</strong>′<strong>C</strong><sup>−1</sup><strong>d</strong></p>
+      <p>In both, <strong>C</strong><sup>−1</sup> discounts what the variables share so that each is credited only with what it uniquely adds. The only thing that changes is what fills the vector: correlations with a criterion in one case, standardized differences between two groups in the other.</p>
+
+      <p><strong>The connection is exact, not merely formal.</strong> Code group membership as a 0/1 dummy and regress it on the variables. The resulting unstandardized coefficients are</p>
+      <p style="text-align:center"><strong>b</strong> = <em>pq</em> · <strong>C</strong><sup>−1</sup><strong>d</strong> / (1 + <em>pq</em>D²)</p>
+      <p>where <em>p</em> and <em>q</em> are the two group proportions. The scalar out front rescales but does not rotate: <strong>b</strong> is exactly proportional to <strong>a</strong> = <strong>C</strong><sup>−1</sup><strong>d</strong>, the discriminant weights drawn as the orange arrow. Fisher (1936) derived linear discriminant analysis in precisely this way. Running the regression and computing D are the same act performed with different vocabulary.</p>
+
+      <p><strong>The summary numbers convert into each other too:</strong></p>
+      <p style="text-align:center">R² = <em>pq</em>D² / (1 + <em>pq</em>D²) &nbsp;&nbsp;&nbsp; D² = R² / [<em>pq</em>(1 − R²)]</p>
+      <p>For equal group sizes (<em>pq</em> = ¼) this is R² = D²/(D² + 4) — the multivariate generalization of the familiar single-variable conversion <em>r</em> = <em>d</em>/√(<em>d</em>² + 4). These are population relations; sample formulas carry the usual small-sample corrections.</p>
+
+      <p><strong>One thing to watch.</strong> The two <strong>C</strong>'s are not the same matrix. Regression uses correlations computed in the whole sample; D uses correlations pooled <em>within</em> groups. They differ by exactly the between-group part — in the within-standardized metric, <strong>T</strong> = <strong>C</strong> + <em>pq</em>·<strong>dd</strong>′ — which is why the total correlation in the live readout runs above the within-group <em>r</em> you set on the slider. The conversion formulas already absorb that difference.</p>
+
+      <p><strong>Why it is worth knowing.</strong> Every intuition about multiple regression transfers intact. Correlated predictors are partly redundant, so each buys less than its validity promises — the same reason D falls when same-signed <em>d</em>'s become correlated. A predictor with near-zero validity can still earn a large weight by suppressing irrelevant variance — the same reason a trait with <em>d</em> ≈ 0 can raise D. And R² climbs mechanically as predictors accumulate, which is why we report adjusted R² — the same reason raw D² inflates with the number of variables and needs the bias-corrected D<sub>u</sub>.</p>
     `
   }
 };
